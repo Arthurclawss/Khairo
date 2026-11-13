@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FighterCharacterData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FighterCharacterData.gd" id="1_character"]
+[ext_resource type="Resource" path="res://data/moves/opponent_basic_attack.tres" id="2_move"]
+
+[resource]
+script = ExtResource("1_character")
+character_id = &"training_opponent"
+display_name = "Oponente"
+base_color = Color(0.9, 0.2, 0.2, 1)
+body_size = Vector2(64, 180)
+movement_speed = 120.0
+acceleration = 1000.0
+deceleration = 1600.0
+max_health = 100.0
+max_stamina = 100.0
+stamina_recovery_rate = 18.0
+stamina_recovery_delay = 0.8
+block_stamina_cost = 8.0
+chip_damage_modifier = 0.25
+default_hit_stun_duration = 0.4
+light_attack = ExtResource("2_move")

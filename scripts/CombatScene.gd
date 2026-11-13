@@ -1,68 +1,46 @@
 extends Node2D
 
-## Orquestrador da cena de combate.
-## Conecta sinais de hitbox, resolve impactos e detecta fim de luta.
+## A arena organiza os participantes e as regras globais.
+## Ela não acessa caminhos internos dos lutadores.
 
-@onready var fighter = $Fighter
-@onready var opponent = $Opponent
+@onready var fighter: FighterBase = $Fighter
+@onready var opponent: FighterBase = $Opponent
 @onready var impact_resolver: ImpactResolver = $ImpactResolver
-@onready var hud = $UI
+@onready var hud: CombatHUD = $UI
 
 var _fight_over: bool = false
 
 func _ready() -> void:
-	# Configura o alvo da IA
-	opponent.set_target(fighter)
+	fighter.set_opponent(opponent)
+	opponent.set_opponent(fighter)
+	fighter.attack_connected.connect(_on_attack_connected)
+	opponent.attack_connected.connect(_on_attack_connected)
+	fighter.defeated.connect(_on_fighter_defeated)
+	opponent.defeated.connect(_on_fighter_defeated)
+	hud.kick_pressed.connect(fighter.request_heavy_attack)
+	hud.setup(fighter.resources, opponent.resources)
 
-	# Conecta sinais de hitbox (colisão física)
-	$Fighter/Hitbox.area_entered.connect(_on_fighter_hit_opponent)
-	$Opponent/Hitbox.area_entered.connect(_on_opponent_hit_fighter)
-
-	# Conecta sinais de derrota
-	$Fighter/Resources.health_depleted.connect(_on_fighter_defeated)
-	$Opponent/Resources.health_depleted.connect(_on_opponent_defeated)
-
-	# Conecta sinais de guard break
-	$Fighter/Resources.guard_broken.connect(func(): _on_guard_broken(fighter))
-	$Opponent/Resources.guard_broken.connect(func(): _on_guard_broken(opponent))
-
-	# Configura o HUD com as referências de recursos
-	hud.setup($Fighter/Resources, $Opponent/Resources)
-
-# --- Resolução de Impacto ---
-
-func _on_fighter_hit_opponent(_area: Area2D) -> void:
+func _on_attack_connected(
+	attacker: FighterBase,
+	defender: FighterBase,
+	move: FighterMoveData
+) -> void:
 	if _fight_over:
 		return
-	var atk_damage := fighter.get_attack_damage()
-	var defender_fsm := $Opponent/FSM as FighterFSM
-	var defender_resources := $Opponent/Resources as FighterResources
-	var block_time := opponent.get_block_time()
-	impact_resolver.resolve_impact(atk_damage, defender_fsm, defender_resources, block_time)
-	fighter.deactivate_hitbox()
-	print("[COMBAT] Fighter → Opponent | Dano: ", atk_damage)
+	var result := impact_resolver.resolve_impact(attacker, defender, move)
+	print(
+		"[COMBAT] %s -> %s | %s | %.1f damage" % [
+			attacker.character_data.display_name,
+			defender.character_data.display_name,
+			result,
+			move.damage,
+		]
+	)
 
-func _on_opponent_hit_fighter(_area: Area2D) -> void:
+func _on_fighter_defeated(loser: FighterBase) -> void:
 	if _fight_over:
 		return
-	var atk_damage := opponent.get_attack_damage()
-	var defender_fsm := $Fighter/FSM as FighterFSM
-	var defender_resources := $Fighter/Resources as FighterResources
-	var block_time := fighter.get_block_time()
-	impact_resolver.resolve_impact(atk_damage, defender_fsm, defender_resources, block_time)
-	opponent.deactivate_hitbox()
-	print("[COMBAT] Opponent → Fighter | Dano: ", atk_damage)
-
-# --- Eventos de Combate ---
-
-func _on_guard_broken(target) -> void:
-	print("[COMBAT] GUARD BREAK em ", target.name, "!")
-	target.get_node("FSM").force_change_state(FighterFSM.State.HIT_REACTION)
-
-func _on_fighter_defeated() -> void:
 	_fight_over = true
-	print("[COMBAT] ===== OPPONENT WINS! =====")
-
-func _on_opponent_defeated() -> void:
-	_fight_over = true
-	print("[COMBAT] ===== FIGHTER WINS! =====")
+	var winner := opponent if loser == fighter else fighter
+	hud.show_result("%s VENCEU" % winner.character_data.display_name.to_upper())
+	print("[COMBAT] ===== %s WINS =====" % winner.character_data.display_name.to_upper())

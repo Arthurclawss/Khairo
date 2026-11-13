@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FighterCharacterData" format=3 uid="uid://cc6u22okvcfcb"]
+
+[ext_resource type="Script" uid="uid://cv46yjgvay2d1" path="res://scripts/data/FighterCharacterData.gd" id="1_character"]
+[ext_resource type="Resource" path="res://data/moves/direto_de_ruptura.tres" id="2_move"]
+[ext_resource type="PackedScene" uid="uid://b4gyokvq6ujl" path="res://scenes/presentation/KhairoPresentation.tscn" id="3_presentation"]
+[ext_resource type="Resource" path="res://data/moves/side_kick.tres" id="4_kick"]
+
+[resource]
+script = ExtResource("1_character")
+character_id = &"khairo"
+display_name = "Khairo"
+body_size = Vector2(64, 180)
+presentation_scene = ExtResource("3_presentation")
+light_attack = ExtResource("2_move")
+heavy_attack = ExtResource("4_kick")

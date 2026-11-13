@@ -1,0 +1,124 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/FighterBase.gd" id="1_base"]
+[ext_resource type="Script" path="res://scripts/combat/FighterFSM.gd" id="2_fsm"]
+[ext_resource type="Script" path="res://scripts/combat/FighterResources.gd" id="3_resources"]
+[ext_resource type="Script" path="res://scripts/components/FighterMovement.gd" id="4_movement"]
+[ext_resource type="Script" path="res://scripts/components/FighterCombat.gd" id="5_combat"]
+[ext_resource type="Script" path="res://scripts/components/FighterHitbox.gd" id="6_hitbox"]
+[ext_resource type="Script" path="res://scripts/components/FighterHurtbox.gd" id="7_hurtbox"]
+
+[sub_resource type="RectangleShape2D" id="BodyShape"]
+resource_local_to_scene = true
+size = Vector2(36, 80)
+
+[sub_resource type="RectangleShape2D" id="HurtboxShape"]
+resource_local_to_scene = true
+size = Vector2(36, 80)
+
+[sub_resource type="RectangleShape2D" id="HitboxShape"]
+resource_local_to_scene = true
+size = Vector2(30, 20)
+
+[node name="FighterBase" type="CharacterBody2D"]
+script = ExtResource("1_base")
+
+[node name="BodyCollider" type="CollisionShape2D" parent="."]
+position = Vector2(0, -40)
+shape = SubResource("BodyShape")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_hurtbox")
+
+[node name="HurtboxCollider" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -40)
+shape = SubResource("HurtboxShape")
+
+[node name="Hitbox" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+script = ExtResource("6_hitbox")
+
+[node name="HitboxCollider" type="CollisionShape2D" parent="Hitbox"]
+position = Vector2(30, -40)
+shape = SubResource("HitboxShape")
+
+[node name="Components" type="Node" parent="."]
+
+[node name="FSM" type="Node" parent="Components"]
+script = ExtResource("2_fsm")
+
+[node name="Resources" type="Node" parent="Components"]
+script = ExtResource("3_resources")
+
+[node name="Movement" type="Node" parent="Components"]
+script = ExtResource("4_movement")
+
+[node name="Combat" type="Node" parent="Components"]
+script = ExtResource("5_combat")
+
+[node name="ControllerSlot" type="Node" parent="."]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+
+[node name="VisualRoot" type="Node2D" parent="."]
+[node name="BodyPlaceholder" type="Polygon2D" parent="VisualRoot"]
+
+[node name="Rig" type="Node2D" parent="VisualRoot"]
+
+[node name="RearArm" type="Node2D" parent="VisualRoot/Rig"]
+
+[node name="RearUpperArm" type="Sprite2D" parent="VisualRoot/Rig/RearArm"]
+
+[node name="RearForearm" type="Sprite2D" parent="VisualRoot/Rig/RearArm"]
+
+[node name="RearLeg" type="Node2D" parent="VisualRoot/Rig"]
+
+[node name="RearThigh" type="Sprite2D" parent="VisualRoot/Rig/RearLeg"]
+
+[node name="RearShin" type="Sprite2D" parent="VisualRoot/Rig/RearLeg"]
+
+[node name="RearFoot" type="Sprite2D" parent="VisualRoot/Rig/RearLeg"]
+
+[node name="Torso" type="Sprite2D" parent="VisualRoot/Rig"]
+
+[node name="Shorts" type="Sprite2D" parent="VisualRoot/Rig"]
+
+[node name="Head" type="Sprite2D" parent="VisualRoot/Rig"]
+
+[node name="LeadLeg" type="Node2D" parent="VisualRoot/Rig"]
+
+[node name="LeadThigh" type="Sprite2D" parent="VisualRoot/Rig/LeadLeg"]
+
+[node name="LeadShin" type="Sprite2D" parent="VisualRoot/Rig/LeadLeg"]
+
+[node name="LeadFoot" type="Sprite2D" parent="VisualRoot/Rig/LeadLeg"]
+
+[node name="LeadArm" type="Node2D" parent="VisualRoot/Rig"]
+
+[node name="LeadUpperArm" type="Sprite2D" parent="VisualRoot/Rig/LeadArm"]
+
+[node name="LeadForearm" type="Sprite2D" parent="VisualRoot/Rig/LeadArm"]
+
+[node name="Markers" type="Node2D" parent="."]
+
+[node name="FrontPoint" type="Marker2D" parent="Markers"]
+position = Vector2(30, -40)
+
+[node name="ImpactPoint" type="Marker2D" parent="Markers"]
+position = Vector2(25, -40)
+
+[node name="FeetPoint" type="Marker2D" parent="Markers"]
+
+[node name="DebugState" type="Label" parent="."]
+offset_left = -70.0
+offset_top = -116.0
+offset_right = 70.0
+offset_bottom = -84.0
+theme_override_font_sizes/font_size = 12
+text = "FIGHTER\nNEUTRAL"
+horizontal_alignment = 1

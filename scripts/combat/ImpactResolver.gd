@@ -1,47 +1,41 @@
 class_name ImpactResolver
 extends Node
 
-# Emitido quando um parry é executado com sucesso
-signal parry_success
-# Emitido quando um golpe conecta (com sucesso ou defendido)
-signal hit_connected
+signal parry_success(defender: FighterBase)
+signal hit_connected(
+	attacker: FighterBase,
+	defender: FighterBase,
+	result: StringName
+)
 
-# Janela de tempo (em segundos) no início de um bloqueio onde o parry é válido
 const PARRY_WINDOW: float = 0.12
 
-# Calcula e resolve um ataque recebido
-# atk_damage: Dano base do ataque
-# defender_fsm: Referência à FSM do defensor (para checar se está bloqueando)
-# defender_resources: Referência aos recursos do defensor (vida/estamina)
-# block_time_elapsed: Quanto tempo (em segundos) o defensor está segurando a defesa
-func resolve_impact(atk_damage: float, defender_fsm: FighterFSM, defender_resources: FighterResources, block_time_elapsed: float) -> void:
-	
-	emit_signal("hit_connected")
+func resolve_impact(
+	attacker: FighterBase,
+	defender: FighterBase,
+	move: FighterMoveData
+) -> StringName:
+	if attacker == null or defender == null or move == null or defender.is_defeated():
+		return &"invalid"
 
-	# Checa se o defensor está no estado de bloqueio
-	if defender_fsm.current_state == FighterFSM.State.BLOCKING:
-		# Checa se o bloqueio foi acionado recentemente (Janela de Parry)
-		if block_time_elapsed <= PARRY_WINDOW:
-			_resolve_parry(defender_resources)
+	var result: StringName
+	if defender.is_blocking():
+		if defender.get_block_time() <= PARRY_WINDOW:
+			defender.resources.reset_recovery_delay()
+			parry_success.emit(defender)
+			result = &"parry"
 		else:
-			_resolve_block(atk_damage, defender_resources)
+			var guard_was_broken := defender.resources.take_block_damage(move.damage)
+			if guard_was_broken:
+				defender.enter_guard_break()
+				result = &"guard_break"
+			else:
+				result = &"blocked"
 	else:
-		_resolve_normal_hit(atk_damage, defender_resources, defender_fsm)
+		defender.resources.take_raw_damage(move.damage)
+		if not defender.is_defeated():
+			defender.enter_hit_stun(move.hit_stun_duration)
+		result = &"hit"
 
-func _resolve_parry(defender_resources: FighterResources) -> void:
-	# O parry anula totalmente o dano e a quebra de postura, sem custar estamina.
-	emit_signal("parry_success")
-	# Pode adicionar hitstop/efeitos visuais no futuro
-	# Opcional: recuperar um pouco de estamina ao defender com precisão
-	defender_resources.reset_recovery_delay() 
-
-func _resolve_block(atk_damage: float, defender_resources: FighterResources) -> void:
-	# Passa a responsabilidade do consumo de estamina e dano chip para a classe Resources
-	defender_resources.take_block_damage(atk_damage)
-
-func _resolve_normal_hit(atk_damage: float, defender_resources: FighterResources, defender_fsm: FighterFSM) -> void:
-	# Recebe o dano integral
-	defender_resources.take_raw_damage(atk_damage)
-	
-	# Força o estado de hit reaction (stun)
-	defender_fsm.change_state(FighterFSM.State.HIT_REACTION)
+	hit_connected.emit(attacker, defender, result)
+	return result

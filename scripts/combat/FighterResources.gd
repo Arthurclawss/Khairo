@@ -1,77 +1,84 @@
 class_name FighterResources
 extends Node
 
-# Emitido quando a vida chega a zero
+signal health_changed(current: float, maximum: float)
+signal stamina_changed(current: float, maximum: float)
 signal health_depleted
-# Emitido quando a defesa falha por falta de estamina
 signal guard_broken
 
-const MAX_HEALTH: float = 100.0
-const MAX_STAMINA: float = 100.0
+var max_health: float = 100.0
+var max_stamina: float = 100.0
+var current_health: float = 100.0
+var current_stamina: float = 100.0
 
-var current_health: float = MAX_HEALTH
-var current_stamina: float = MAX_STAMINA
-
-# A estamina recupera 18 pontos por segundo
-const STAMINA_RECOVERY_RATE: float = 18.0
-# Tempo de espera após uma ação (ataque ou hit) antes de recuperar
-const STAMINA_RECOVERY_DELAY: float = 0.8
-
-# Custo fixo para defender um golpe comum
-const BLOCK_STAMINA_COST: float = 8.0
-# Porcentagem de dano que passa pelo bloqueio
-const CHIP_DAMAGE_MODIFIER: float = 0.25
-
+var _stamina_recovery_rate: float = 18.0
+var _stamina_recovery_delay: float = 0.8
+var _block_stamina_cost: float = 8.0
+var _chip_damage_modifier: float = 0.25
 var _idle_timer: float = 0.0
 var _can_recover_stamina: bool = false
+var _depletion_emitted: bool = false
+
+func configure(data: FighterCharacterData) -> void:
+	max_health = data.max_health
+	max_stamina = data.max_stamina
+	_stamina_recovery_rate = data.stamina_recovery_rate
+	_stamina_recovery_delay = data.stamina_recovery_delay
+	_block_stamina_cost = data.block_stamina_cost
+	_chip_damage_modifier = data.chip_damage_modifier
+	current_health = max_health
+	current_stamina = max_stamina
+	_idle_timer = 0.0
+	_can_recover_stamina = false
+	_depletion_emitted = false
+	health_changed.emit(current_health, max_health)
+	stamina_changed.emit(current_stamina, max_stamina)
 
 func _process(delta: float) -> void:
-	if current_health <= 0:
+	if current_health <= 0.0:
 		return
-		
-	# Gerencia o timer de recuperação
 	if not _can_recover_stamina:
 		_idle_timer += delta
-		if _idle_timer >= STAMINA_RECOVERY_DELAY:
+		if _idle_timer >= _stamina_recovery_delay:
 			_can_recover_stamina = true
-	else:
-		# Recupera a estamina ao longo do tempo
-		if current_stamina < MAX_STAMINA:
-			current_stamina += STAMINA_RECOVERY_RATE * delta
-			if current_stamina > MAX_STAMINA:
-				current_stamina = MAX_STAMINA
+		return
 
-# Reinicia o delay de recuperação. Deve ser chamado sempre que atacar ou sofrer impacto.
+	if current_stamina < max_stamina:
+		current_stamina = minf(current_stamina + _stamina_recovery_rate * delta, max_stamina)
+		stamina_changed.emit(current_stamina, max_stamina)
+
 func reset_recovery_delay() -> void:
 	_idle_timer = 0.0
 	_can_recover_stamina = false
 
-# Aplica consumo direto de estamina (ex: ao desferir um golpe)
 func consume_stamina(amount: float) -> bool:
-	if current_stamina >= amount:
-		current_stamina -= amount
-		reset_recovery_delay()
-		return true
-	return false
-
-# Lógica de bloqueio: Consome estamina e aplica dano residual (chip damage)
-func take_block_damage(damage: float) -> void:
+	if amount < 0.0 or current_stamina < amount:
+		return false
+	current_stamina = maxf(current_stamina - amount, 0.0)
 	reset_recovery_delay()
-	
-	if current_stamina >= BLOCK_STAMINA_COST:
-		current_stamina -= BLOCK_STAMINA_COST
-		var chip_damage = damage * CHIP_DAMAGE_MODIFIER
-		take_raw_damage(chip_damage)
-	else:
-		# Falha na guarda por falta de estamina (Guard Break)
-		current_stamina = 0.0
-		emit_signal("guard_broken")
-		take_raw_damage(damage)
+	stamina_changed.emit(current_stamina, max_stamina)
+	return true
 
-# Aplica dano integral
+func take_block_damage(damage: float) -> bool:
+	reset_recovery_delay()
+	if current_stamina >= _block_stamina_cost:
+		current_stamina -= _block_stamina_cost
+		stamina_changed.emit(current_stamina, max_stamina)
+		take_raw_damage(damage * _chip_damage_modifier)
+		return false
+
+	current_stamina = 0.0
+	stamina_changed.emit(current_stamina, max_stamina)
+	guard_broken.emit()
+	take_raw_damage(damage)
+	return true
+
 func take_raw_damage(damage: float) -> void:
+	if current_health <= 0.0:
+		return
 	reset_recovery_delay()
-	current_health -= damage
-	if current_health <= 0:
-		current_health = 0
-		emit_signal("health_depleted")
+	current_health = clampf(current_health - maxf(damage, 0.0), 0.0, max_health)
+	health_changed.emit(current_health, max_health)
+	if current_health <= 0.0 and not _depletion_emitted:
+		_depletion_emitted = true
+		health_depleted.emit()
