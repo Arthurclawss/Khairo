@@ -15,10 +15,20 @@ extends Resource
 @export_group("Presentation")
 @export var presentation_scene: PackedScene
 
+@export_group("AI")
+@export var ai_profile: RivalAIProfile
+
 @export_group("Movement")
 @export_range(0.0, 1000.0, 1.0) var movement_speed: float = 200.0
 @export_range(0.0, 5000.0, 1.0) var acceleration: float = 1400.0
 @export_range(0.0, 5000.0, 1.0) var deceleration: float = 1800.0
+@export_range(0.0, 2000.0, 10.0) var jump_velocity: float = 840.0
+@export_range(0.0, 5000.0, 10.0) var gravity: float = 2300.0
+@export_range(0.0, 1.0, 0.05) var air_control: float = 0.25
+@export_range(0.0, 1000.0, 1.0) var air_max_horizontal_speed: float = 240.0
+@export_range(0.0, 0.3, 0.005) var jump_squat_duration: float = 0.032
+@export_range(0.0, 0.4, 0.005) var landing_recovery_duration: float = 0.075
+@export_range(0.3, 0.9, 0.02) var crouch_height_ratio: float = 0.56
 
 @export_group("Resources")
 @export_range(1.0, 1000.0, 1.0) var max_health: float = 100.0
@@ -33,5 +43,14 @@ extends Resource
 
 @export_group("Move slots")
 @export var light_attack: FighterMoveData
+@export var straight_attack: FighterMoveData
+@export var hook_attack: FighterMoveData
 @export var heavy_attack: FighterMoveData
+@export var crouch_light_attack: FighterMoveData
+@export var crouch_heavy_attack: FighterMoveData
+@export var air_light_attack: FighterMoveData
+@export var air_heavy_attack: FighterMoveData
 @export var technique: FighterMoveData
+@export var rival_techniques: Array[FighterMoveData] = []
+
+@export var full_muay_thai := false

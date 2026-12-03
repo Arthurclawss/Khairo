@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FighterMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+move_id = &"cruzado_curto"
+display_name = "Cruzado Curto"
+animation_name = &"attack_light"
+damage = 19.0
+stamina_cost = 16.0
+startup_duration = 0.14
+active_duration = 0.075
+recovery_duration = 0.20
+cooldown_duration = 2.4
+hitbox_size = Vector2(50, 55)
+hitbox_offset = Vector2(45, -185)
+hit_height = 1

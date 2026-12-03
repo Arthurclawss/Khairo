@@ -1,5 +1,8 @@
-# Ignore saves
+# Ignore saves & logs
 data/save_data.json
+*.log
+*.bak
+tmp/
 
 # Python
 __pycache__/

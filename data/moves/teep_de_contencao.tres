@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FighterMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+move_id = &"teep_de_contencao"
+display_name = "Teep de Contenção"
+animation_name = &"teep_de_contencao"
+impact_kind = 2
+knockback = 420.0
+damage = 12.0
+stamina_cost = 14.0
+startup_duration = 0.28
+active_duration = 0.12
+recovery_duration = 0.38
+cooldown_duration = 3.2
+hitbox_size = Vector2(47, 38)
+hitbox_offset = Vector2(73, -83)
+hit_height = 1

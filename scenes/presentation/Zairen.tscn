@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/RivalPresentation.gd" id="rig"]
+[ext_resource type="Texture2D" path="res://art/rivals/zairen.png" id="atlas"]
+
+[ext_resource type="Texture2D" path="res://art/rivals/zairen_golpes.png" id="StrikeAtlas"]
+[ext_resource type="Script" path="res://scripts/presentation/RivalStrikeAnimation.gd" id="StrikeScript"]
+
+[sub_resource type="Resource" id="Strikes"]
+script = ExtResource("StrikeScript")
+sheet = ExtResource("StrikeAtlas")
+regions = Array[Rect2i]([Rect2i(56, 15, 180, 318), Rect2i(341, 25, 262, 307), Rect2i(663, 26, 276, 304), Rect2i(996, 27, 202, 303), Rect2i(73, 346, 151, 301), Rect2i(353, 345, 242, 303), Rect2i(666, 350, 265, 297), Rect2i(996, 351, 235, 295), Rect2i(33, 664, 217, 291), Rect2i(353, 668, 205, 286), Rect2i(667, 661, 203, 294), Rect2i(983, 668, 202, 286), Rect2i(33, 969, 242, 273), Rect2i(396, 964, 142, 276), Rect2i(710, 964, 135, 277), Rect2i(1013, 964, 143, 279)])
+anchors = PackedVector2Array(90, 316, 108, 305, 102, 302, 99, 301, 65, 299, 76, 301, 88, 295, 81, 293, 108, 289, 102, 284, 101, 292, 100, 284, 100, 271, 60, 274, 66, 275, 55, 277)
+chamber_time = 0.58
+extension = 2.0
+
+[node name="Zairen" type="Node2D"]
+script = ExtResource("rig")
+strikes = SubResource("Strikes")
+sheet = ExtResource("atlas")
+regions = Array[Rect2i]([Rect2i(119, 8, 199, 430), Rect2i(516, 25, 280, 410), Rect2i(1022, 23, 165, 409), Rect2i(1442, 22, 219, 413), Rect2i(67, 461, 340, 415), Rect2i(516, 450, 321, 426), Rect2i(952, 481, 313, 393), Rect2i(1337, 753, 430, 116)])
+anchors = PackedVector2Array(99, 427, 142, 407, 85, 406, 109, 410, 128, 412, 88, 423, 156, 390, 214, 113)
+standing_height = 177.0
+stride = 44.0
+
+[node name="Sprite" type="Sprite2D" parent="."]

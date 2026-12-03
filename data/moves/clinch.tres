@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FighterMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="move"]
+
+[resource]
+script = ExtResource("move")
+move_id = &"clinch"
+display_name = "Clinch"
+animation_name = &"clinch"
+damage = 0
+stamina_cost = 15
+startup_duration = 0.3
+active_duration = 0.06
+recovery_duration = 0.45
+cooldown_duration = 0
+hitbox_size = Vector2(22, 44)
+hitbox_offset = Vector2(26, -112)
+action_kind = 2

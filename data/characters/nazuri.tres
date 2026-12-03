@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="FighterCharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FighterCharacterData.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/presentation/Nazuri.tscn" id="presentation"]
+[ext_resource type="Script" path="res://scripts/data/RivalAIProfile.gd" id="2"]
+[ext_resource type="Resource" path="res://data/moves/opponent_basic_attack.tres" id="3_light"]
+[ext_resource type="Resource" path="res://data/moves/cotovelo_de_entrada.tres" id="4_heavy"]
+
+[ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="move"]
+[ext_resource type="Resource" path="res://data/moves/cotovelada_horizontal.tres" id="cotovelada_horizontal"]
+[ext_resource type="Resource" path="res://data/moves/cotovelada_ascendente.tres" id="cotovelada_ascendente"]
+
+[ext_resource type="Resource" path="res://data/moves/direto_basico.tres" id="straight_attack"]
+[ext_resource type="Resource" path="res://data/moves/cruzado_basico.tres" id="hook_attack"]
+[ext_resource type="Resource" path="res://data/moves/crouch_punch.tres" id="crouch_light_attack"]
+[ext_resource type="Resource" path="res://data/moves/crouch_kick.tres" id="crouch_heavy_attack"]
+[ext_resource type="Resource" path="res://data/moves/air_punch.tres" id="air_light_attack"]
+[ext_resource type="Resource" path="res://data/moves/air_kick.tres" id="air_heavy_attack"]
+
+[sub_resource type="Resource" id="RivalProfile"]
+script = ExtResource("2")
+style_name = "Muay Sok"
+style = 2
+preferred_distance = Vector2(64, 81)
+reaction_delay = 0.28
+decision_interval = 0.2
+heavy_preference = 0.8
+sequence_limit = 2
+sequence_pause = 0.27
+
+[resource]
+script = ExtResource("1")
+character_id = &"nazuri"
+presentation_scene = ExtResource("presentation")
+rival_techniques = Array[ExtResource("move")]([ExtResource("cotovelada_horizontal"), ExtResource("cotovelada_ascendente")])
+display_name = "Názuri"
+base_color = Color(0.68, 0.36, 0.62, 1)
+body_size = Vector2(64, 180)
+ai_profile = SubResource("RivalProfile")
+movement_speed = 177.0
+light_attack = ExtResource("3_light")
+heavy_attack = ExtResource("4_heavy")
+full_muay_thai = true
+straight_attack = ExtResource("straight_attack")
+hook_attack = ExtResource("hook_attack")
+crouch_light_attack = ExtResource("crouch_light_attack")
+crouch_heavy_attack = ExtResource("crouch_heavy_attack")
+air_light_attack = ExtResource("air_light_attack")
+air_heavy_attack = ExtResource("air_heavy_attack")

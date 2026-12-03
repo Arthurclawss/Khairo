@@ -22,21 +22,21 @@ script = ExtResource("1_script")
 
 [node name="RearThigh" type="Node2D" parent="ArtRoot" unique_id=216947224]
 z_index = 1
-position = Vector2(-13, -30.28)
+position = Vector2(-8.5, -30.28)
 rotation = 0.261799
 
 [node name="Sprite" type="Sprite2D" parent="ArtRoot/RearThigh" unique_id=1494337971]
-z_index = 2
-position = Vector2(5.5584335, 9.153264)
-rotation = -0.6585659
-scale = Vector2(0.1, 0.1)
+z_index = 5
+position = Vector2(0.615654, 9.370074)
+rotation = -0.614159
+scale = Vector2(0.111285, 0.111285)
 texture = ExtResource("9_rear_thigh")
 
 [node name="HipAnchor" type="Marker2D" parent="ArtRoot/RearThigh/Sprite" unique_id=1162860477]
-position = Vector2(65, -80)
+position = Vector2(44, -72)
 
 [node name="KneeAnchor" type="Marker2D" parent="ArtRoot/RearThigh/Sprite" unique_id=422829133]
-position = Vector2(-65, 88)
+position = Vector2(-66, 84)
 
 [node name="RearShin" type="Node2D" parent="ArtRoot/RearThigh" unique_id=623343970]
 position = Vector2(0, 21.24241)
@@ -44,27 +44,27 @@ rotation = -0.331613
 
 [node name="Sprite" type="Sprite2D" parent="ArtRoot/RearThigh/RearShin" unique_id=751131013]
 z_index = 1
-position = Vector2(3.94556, 8.056262)
-rotation = 0.01257795
-scale = Vector2(0.1, 0.1)
+position = Vector2(0.365761, 7.81091)
+rotation = -0.240534
+scale = Vector2(0.097129, 0.097129)
 texture = ExtResource("11_rear_shin")
 
 [node name="KneeAnchor" type="Marker2D" parent="ArtRoot/RearThigh/RearShin/Sprite" unique_id=1570928755]
-position = Vector2(-5.979277, -70.45741)
+position = Vector2(15.5, -79)
 
 [node name="AnkleAnchor" type="Marker2D" parent="ArtRoot/RearThigh/RearShin/Sprite" unique_id=1712839478]
-position = Vector2(-0.5, 78)
+position = Vector2(-23.5, 80)
 
 [node name="RearFoot" type="Node2D" parent="ArtRoot/RearThigh/RearShin" unique_id=1369602353]
 position = Vector2(0, 15.901258)
 
 [node name="Sprite" type="Sprite2D" parent="ArtRoot/RearThigh/RearShin/RearFoot" unique_id=1043887396]
-position = Vector2(-2.8069103, 7.3940763)
-scale = Vector2(0.083155885, 0.079005174)
+position = Vector2(-3.99168, 7.02)
+scale = Vector2(0.08316, 0.078)
 texture = ExtResource("13_rear_foot")
 
 [node name="SoleAnchor" type="Marker2D" parent="ArtRoot/RearThigh/RearShin/RearFoot/Sprite" unique_id=238566937]
-position = Vector2(-21, 99)
+position = Vector2(13, 105)
 
 [node name="RearUpperArm" type="Node2D" parent="ArtRoot" unique_id=2124465070]
 z_index = 1
@@ -129,21 +129,21 @@ texture = ExtResource("2_head")
 
 [node name="LeadThigh" type="Node2D" parent="ArtRoot" unique_id=1460388332]
 z_index = 2
-position = Vector2(13, -28.09)
+position = Vector2(8.5, -28.09)
 rotation = -0.261799
 
 [node name="Sprite" type="Sprite2D" parent="ArtRoot/LeadThigh" unique_id=1938649023]
 z_index = 2
-position = Vector2(-0.86909854, 7.1072335)
-rotation = 0.6565479
-scale = Vector2(0.09878026, 0.105218805)
+position = Vector2(-0.454543, 9.156298)
+rotation = 0.625721
+scale = Vector2(0.11223, 0.11223)
 texture = ExtResource("10_lead_thigh")
 
 [node name="HipAnchor" type="Marker2D" parent="ArtRoot/LeadThigh/Sprite" unique_id=108413964]
-position = Vector2(-60.5, -80.5)
+position = Vector2(-44.5, -68.5)
 
 [node name="KneeAnchor" type="Marker2D" parent="ArtRoot/LeadThigh/Sprite" unique_id=1632592683]
-position = Vector2(70.5, 89.5)
+position = Vector2(67.5, 86.5)
 
 [node name="LeadShin" type="Node2D" parent="ArtRoot/LeadThigh" unique_id=1206214307]
 position = Vector2(0, 21.461826)
@@ -151,26 +151,27 @@ rotation = 0.331613
 
 [node name="Sprite" type="Sprite2D" parent="ArtRoot/LeadThigh/LeadShin" unique_id=1390839182]
 z_index = 1
-position = Vector2(-1.1770729, 5.4548626)
-scale = Vector2(0.08137638, 0.08185926)
+position = Vector2(-0.806433, 7.589676)
+rotation = 0.137492
+scale = Vector2(0.096564, 0.096564)
 texture = ExtResource("12_lead_shin")
 
 [node name="KneeAnchor" type="Marker2D" parent="ArtRoot/LeadThigh/LeadShin/Sprite" unique_id=2051907822]
-position = Vector2(-0.5, -79)
+position = Vector2(-2.5, -79)
 
 [node name="AnkleAnchor" type="Marker2D" parent="ArtRoot/LeadThigh/LeadShin/Sprite" unique_id=387760175]
-position = Vector2(-0.5, 76)
+position = Vector2(19.5, 80)
 
 [node name="LeadFoot" type="Node2D" parent="ArtRoot/LeadThigh/LeadShin" unique_id=1191701990]
 position = Vector2(0, 15.5)
 
 [node name="Sprite" type="Sprite2D" parent="ArtRoot/LeadThigh/LeadShin/LeadFoot" unique_id=523117632]
-position = Vector2(5.899439, 3.3795097)
-scale = Vector2(0.06806478, 0.08700149)
+position = Vector2(5.51286, 6.435)
+scale = Vector2(0.06806, 0.078)
 texture = ExtResource("14_lead_foot")
 
 [node name="SoleAnchor" type="Marker2D" parent="ArtRoot/LeadThigh/LeadShin/LeadFoot/Sprite" unique_id=1813941160]
-position = Vector2(1, 93.5)
+position = Vector2(81, 97.5)
 
 [node name="LeadUpperArm" type="Node2D" parent="ArtRoot" unique_id=480152734]
 z_index = 2

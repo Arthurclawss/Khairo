@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FighterMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="move"]
+
+[resource]
+script = ExtResource("move")
+move_id = &"cotovelada_ascendente"
+display_name = "Cotovelada Ascendente"
+animation_name = &"cotovelada_ascendente"
+damage = 13
+stamina_cost = 18
+startup_duration = 0.15
+active_duration = 0.09
+recovery_duration = 0.31
+cooldown_duration = 5
+hitbox_size = Vector2(24, 47)
+hitbox_offset = Vector2(29, -139)

@@ -1,0 +1,592 @@
+class_name Campaign
+extends Node
+
+@export var data: CampaignData
+@export var save_path: String = CampaignProgress.SAVE_PATH
+
+@onready var _preparation: Control = %Preparation
+@onready var _encounter_label: Label = %Encounter
+@onready var _story_track: GridContainer = %StoryTrack
+@onready var _stats_label: Label = %Stats
+@onready var _notice: Label = %Notice
+@onready var _loadout: VBoxContainer = %Loadout
+@onready var _train_move: OptionButton = %TrainMove
+@onready var _train_health: Button = %TrainHealth
+@onready var _train_stamina: Button = %TrainStamina
+@onready var _train_cost: Button = %TrainCost
+@onready var _start_button: Button = %Start
+@onready var _reset_button: Button = %ResetProgress
+@onready var _reset_dialog: ConfirmationDialog = %ResetConfirmDialog
+@onready var _result: Control = %Result
+@onready var _reward_label: Label = %Reward
+@onready var _retry_button: Button = %Retry
+@onready var _continue_button: Button = %Continue
+@onready var _academy: Control = %Academy
+@onready var _lesson_picker: OptionButton = %LessonPicker
+@onready var _arena_academy: Button = %ArenaAcademy
+@onready var _free_match_panel: Control = %FreeMatchPanel
+@onready var _player_picker: OptionButton = %PlayerPicker
+@onready var _opponent_picker: OptionButton = %OpponentPicker
+@onready var _player_portrait: TextureRect = %PlayerPortrait
+@onready var _opponent_portrait: TextureRect = %OpponentPortrait
+@onready var _player_info: Label = %PlayerInfo
+@onready var _opponent_info: Label = %OpponentInfo
+@onready var _stage_picker: OptionButton = %StagePicker
+
+const ROSTER_PATHS := [
+	"res://data/characters/khairo.tres",
+	"res://data/characters/zairen.tres",
+	"res://data/characters/varkai.tres",
+	"res://data/characters/tazume.tres",
+	"res://data/characters/nazuri.tres",
+	"res://data/characters/odrak.tres",
+	"res://data/characters/treinador.tres",
+]
+
+var progress: CampaignProgress
+var arena: CombatArena
+var _active_index: int = -1
+var _save_error: String
+var _with_trainer: bool = false
+var _is_free_match: bool = false
+var _suspended_bout: CombatArena
+var _suspended_process_mode: ProcessMode
+
+func _ready() -> void:
+	progress = CampaignProgress.new(data)
+	var load_error := progress.load_save(save_path)
+	if load_error != OK and load_error != ERR_FILE_NOT_FOUND:
+		_save_error = "Não foi possível carregar o progresso salvo."
+	_start_button.pressed.connect(_start_encounter)
+	_reset_button.pressed.connect(func() -> void: _reset_dialog.popup_centered())
+	_reset_dialog.confirmed.connect(_confirm_reset_progress)
+	%FreeMatch.pressed.connect(_show_free_match)
+	%StartFreeMatch.pressed.connect(_start_free_match)
+	%SwapFreeMatch.pressed.connect(_swap_free_match)
+	%CloseFreeMatch.pressed.connect(_show_preparation)
+	_player_picker.item_selected.connect(func(_idx: int) -> void: _refresh_free_match_cards())
+	_opponent_picker.item_selected.connect(func(_idx: int) -> void: _refresh_free_match_cards())
+	_stage_picker.item_selected.connect(func(_idx: int) -> void: _refresh_free_match_backdrop())
+	%Practice.pressed.connect(_visit_academy)
+	%StartLesson.pressed.connect(_start_lesson)
+	%Sparring.pressed.connect(_start_training.bind(false, null))
+	%CloseAcademy.pressed.connect(_close_academy)
+	_arena_academy.pressed.connect(_visit_academy)
+	_retry_button.pressed.connect(_retry_bout)
+	_continue_button.pressed.connect(_return_to_preparation)
+	_train_health.pressed.connect(_train.bind(&"health"))
+	_train_stamina.pressed.connect(_train.bind(&"stamina"))
+	_train_cost.pressed.connect(_train.bind(&"technique"))
+	_train_move.item_selected.connect(func(_index: int) -> void: _update_training_buttons())
+	_show_preparation()
+	_start_button.grab_focus()
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused is OptionButton and focused.get_popup().visible:
+			return
+		if _academy.visible and _lesson_picker.get_popup().visible:
+			return
+		if _free_match_panel.visible:
+			if _player_picker.get_popup().visible or _opponent_picker.get_popup().visible:
+				return
+			_show_preparation()
+			%FreeMatch.grab_focus()
+			get_viewport().set_input_as_handled()
+			return
+		_visit_academy()
+		get_viewport().set_input_as_handled()
+
+func _show_preparation() -> void:
+	_result.hide()
+	_academy.hide()
+	_free_match_panel.hide()
+	_arena_academy.hide()
+	_preparation.show()
+	var next := progress.next_encounter()
+	var selected := data.encounters[next if next >= 0 else data.encounters.size() - 1]
+	%Introduction.text = selected.introduction
+	%Introduction.visible = not selected.introduction.is_empty()
+	if selected.backdrop != null:
+		_preparation.get_node("Backdrop").texture = selected.backdrop
+	if next < 0:
+		_encounter_label.text = "Campanha concluída"
+		_start_button.text = "Repetir revanche"
+	else:
+		var encounter := data.encounters[next]
+		var style_name := encounter.rival.ai_profile.style_name if encounter.rival.ai_profile != null else ""
+		_encounter_label.text = "%s  ·  %s  %s" % [encounter.title, encounter.rival.display_name, style_name]
+		_start_button.text = "Lutar"
+
+	var player := progress.player_for_bout()
+	_stats_label.text = "Nível %d   ·   %d XP   ·   Vida %d   ·   Estamina %d   ·   %d ponto(s) de treino" % [
+		progress.level(), (progress.level() - 1) * CampaignProgress.XP_PER_LEVEL,
+		player.max_health, player.max_stamina, progress.available_points(),
+	]
+	_notice.text = _save_error
+	_notice.visible = not _save_error.is_empty()
+	_rebuild_story_track(next)
+	_rebuild_loadout()
+
+func _rebuild_story_track(next: int) -> void:
+	if _story_track == null:
+		return
+	for child in _story_track.get_children():
+		_story_track.remove_child(child)
+		child.queue_free()
+	for i in data.encounters.size():
+		var encounter := data.encounters[i]
+		var cleared := progress.is_cleared(i)
+		var available := (i == next)
+		var status_text := "BLOQUEADA"
+		var border := Color(0.28, 0.30, 0.36, 0.85)
+		var text_color := Color(0.58, 0.62, 0.68)
+		if cleared:
+			status_text = "CONCLUÍDA"
+			border = Color(0.25, 0.72, 0.44, 0.9)
+			text_color = Color(0.70, 0.94, 0.76)
+		elif available:
+			status_text = "DISPONÍVEL"
+			border = Color(0.95, 0.72, 0.34, 0.95)
+			text_color = Color(0.99, 0.86, 0.58)
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.08, 0.09, 0.12, 0.85)
+		style.border_color = border
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(5)
+		style.content_margin_left = 8
+		style.content_margin_right = 8
+		style.content_margin_top = 4
+		style.content_margin_bottom = 4
+		card.add_theme_stylebox_override("panel", style)
+		var lbl := Label.new()
+		lbl.text = "%d. %s\n%s" % [i + 1, encounter.title, status_text]
+		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.modulate = text_color
+		card.add_child(lbl)
+		_story_track.add_child(card)
+
+func _confirm_reset_progress() -> void:
+	progress.reset(save_path)
+	_save_error = ""
+	_show_preparation()
+	_start_button.grab_focus()
+
+func _rebuild_loadout() -> void:
+	for child in _loadout.get_children():
+		_loadout.remove_child(child)
+		child.queue_free()
+
+	var known := progress.known_techniques()
+	var selected_training: Variant = _train_move.get_selected_metadata() if _train_move.selected >= 0 else ""
+	_train_move.clear()
+	for slot in progress.slot_count():
+		var choices := OptionButton.new()
+		choices.add_item("%d  ·  Vazio" % (slot + 1))
+		choices.set_item_metadata(0, "")
+		for move in known:
+			var id := String(move.move_id)
+			var spent := progress.technique_upgrades.get(id, 0) as int
+			var cost := maxf(1.0, move.stamina_cost - spent)
+			choices.add_item("%d  ·  %s  ·  %s de estamina" % [slot + 1, move.display_name, String.num(cost, 1)])
+			var index := choices.item_count - 1
+			choices.set_item_metadata(index, id)
+			if progress.equipped[slot] == id:
+				choices.select(index)
+				if move.stamina_cost - spent > 1.0:
+					_train_move.add_item(move.display_name)
+					_train_move.set_item_metadata(_train_move.item_count - 1, id)
+					if id == selected_training:
+						_train_move.select(_train_move.item_count - 1)
+		choices.item_selected.connect(_equip.bind(choices, slot))
+		_loadout.add_child(choices)
+	if _train_move.selected < 0 and _train_move.item_count > 0:
+		_train_move.select(0)
+	_update_training_buttons()
+
+func _update_training_buttons() -> void:
+	var can_train := progress.available_points() > 0
+	_train_health.disabled = not can_train
+	_train_stamina.disabled = not can_train
+	_train_move.disabled = not can_train or _train_move.item_count == 0
+	_train_cost.disabled = _train_move.disabled
+
+func _equip(index: int, choices: OptionButton, slot: int) -> void:
+	if progress.equip(slot, String(choices.get_item_metadata(index))):
+		_save()
+		_show_preparation()
+
+func _train(kind: StringName) -> void:
+	var id := String(_train_move.get_selected_metadata()) if _train_move.selected >= 0 else ""
+	if progress.train(kind, id):
+		_save()
+		_show_preparation()
+
+func _start_encounter() -> void:
+	var next := progress.next_encounter()
+	_start_bout(next if next >= 0 else data.encounters.size() - 1)
+
+func _start_bout(index: int) -> void:
+	if arena != null or _suspended_bout != null:
+		return
+	_active_index = index
+	_with_trainer = false
+	_is_free_match = false
+	var encounter := data.encounters[index]
+	var arena_scene := encounter.arena if encounter.arena != null else data.default_arena
+	arena = arena_scene.instantiate() as CombatArena
+	if encounter.backdrop != null:
+		arena.set_backdrop(encounter.backdrop)
+	var rival := encounter.rival
+	if encounter.ai_override != null:
+		rival = rival.duplicate() as FighterCharacterData
+		rival.ai_profile = encounter.ai_override
+	arena.configure_match(progress.player_for_bout(), rival, progress.loadout_for_bout(), encounter.visual_scale)
+	_enter_arena(encounter.title)
+
+func _enter_arena(title: String) -> void:
+	_reset_engine_state()
+	arena.bout_finished.connect(_on_bout_finished)
+	add_child(arena)
+	arena.hud.show_encounter(title, arena.fighter)
+	_preparation.hide()
+	_academy.hide()
+	_free_match_panel.hide()
+	_result.hide()
+	_arena_academy.text = "Voltar à academia [Esc]" if _with_trainer else "Academia [Esc]"
+	_arena_academy.show()
+
+func _visit_academy() -> void:
+	if _result.visible:
+		_return_to_preparation()
+		return
+	if _academy.visible:
+		_close_academy()
+		return
+	if arena != null:
+		if _with_trainer:
+			_return_to_preparation()
+			return
+		_suspended_bout = arena
+		_suspended_process_mode = arena.process_mode
+		arena.process_mode = Node.PROCESS_MODE_DISABLED
+		arena.hide()
+		arena.hud.hide()
+		arena = null
+	_show_academy()
+
+func _show_academy() -> void:
+	_preparation.hide()
+	_free_match_panel.hide()
+	_result.hide()
+	_arena_academy.hide()
+	_lesson_picker.clear()
+	_lesson_picker.add_item("Fundamentos de combate")
+	var known := progress.known_techniques()
+	var available := data.starting_techniques.duplicate()
+	available.append_array(progress.reward_techniques())
+	for move in available:
+		var verb := "Praticar" if move in known else "Aprender"
+		_lesson_picker.add_item("%s · %s" % [verb, move.display_name])
+		_lesson_picker.set_item_metadata(_lesson_picker.item_count - 1, move)
+	_lesson_picker.add_item("Clinch · Agarrar, usar a joelhada e escapar")
+	_lesson_picker.set_item_metadata(_lesson_picker.item_count - 1, FighterBase.CLINCH_ENTRY)
+	_lesson_picker.select(0)
+	%CloseAcademy.text = "Retomar luta" if _suspended_bout != null else "Voltar à preparação"
+	%AcademyNotice.text = _save_error
+	%AcademyNotice.visible = not _save_error.is_empty()
+	_academy.show()
+	%StartLesson.grab_focus()
+
+func _close_academy() -> void:
+	_academy.hide()
+	if _suspended_bout == null:
+		_show_preparation()
+		%Practice.grab_focus()
+		return
+	arena = _suspended_bout
+	_suspended_bout = null
+	arena.process_mode = _suspended_process_mode
+	arena.show()
+	arena.hud.show()
+	_with_trainer = false
+	_arena_academy.text = "Academia [Esc]"
+	_arena_academy.show()
+
+func _start_lesson() -> void:
+	_start_training(true, _lesson_picker.get_selected_metadata() as FighterMoveData)
+
+func _start_training(lesson: bool, technique: FighterMoveData) -> void:
+	if arena != null:
+		return
+	_with_trainer = true
+	arena = data.default_arena.instantiate() as CombatArena
+	var loadout := progress.loadout_for_bout()
+	if technique != null and technique != FighterBase.CLINCH_ENTRY:
+		var practice_move := technique.duplicate() as FighterMoveData
+		if practice_move.cooldown_duration <= 0.0:
+			practice_move.cooldown_duration = data.default_technique_cooldown
+		loadout.assign([practice_move])
+	arena.configure_match(progress.player_for_bout(), data.trainer, loadout, 1.28)
+	if lesson:
+		(arena.get_node("Fighter") as FighterBase).position.x = 484.0
+		(arena.get_node("Opponent") as FighterBase).position.x = 652.0
+	_enter_arena("Aula de golpes" if lesson else "Mano a mano com o Treinador")
+	if lesson:
+		var drill := TrainerLesson.new()
+		drill.completed.connect(_on_lesson_completed)
+		arena.add_child(drill)
+		drill.start(arena, technique)
+
+func _show_free_match() -> void:
+	_preparation.hide()
+	_academy.hide()
+	_free_match_panel.hide()
+	_result.hide()
+	_arena_academy.hide()
+	if _player_picker.item_count == 0:
+		for path in ROSTER_PATHS:
+			var fighter_res := load(path) as FighterCharacterData
+			if fighter_res == null:
+				continue
+			_player_picker.add_item(fighter_res.display_name)
+			_player_picker.set_item_metadata(_player_picker.item_count - 1, fighter_res)
+			_opponent_picker.add_item(fighter_res.display_name)
+			_opponent_picker.set_item_metadata(_opponent_picker.item_count - 1, fighter_res)
+		if _player_picker.item_count > 0:
+			_player_picker.select(0)
+		if _opponent_picker.item_count > 1:
+			_opponent_picker.select(1)
+	if _stage_picker.item_count == 0:
+		_stage_picker.add_item("Arena padrão")
+		_stage_picker.set_item_metadata(0, null)
+		for encounter in data.encounters:
+			if encounter.backdrop != null:
+				_stage_picker.add_item(encounter.title)
+				_stage_picker.set_item_metadata(_stage_picker.item_count - 1, encounter.backdrop)
+		_stage_picker.select(0)
+	_refresh_free_match_cards()
+	_refresh_free_match_backdrop()
+	_free_match_panel.show()
+	%StartFreeMatch.grab_focus()
+
+func _swap_free_match() -> void:
+	var p_idx := _player_picker.selected
+	var o_idx := _opponent_picker.selected
+	if p_idx >= 0 and o_idx >= 0:
+		_player_picker.select(o_idx)
+		_opponent_picker.select(p_idx)
+		_refresh_free_match_cards()
+
+func _refresh_free_match_backdrop() -> void:
+	var backdrop := _stage_picker.get_selected_metadata() as Texture2D
+	if backdrop != null:
+		_free_match_panel.get_node("Backdrop").texture = backdrop
+	else:
+		_free_match_panel.get_node("Backdrop").texture = _preparation.get_node("Backdrop").texture
+
+func _refresh_free_match_cards() -> void:
+	var p_char := _player_picker.get_selected_metadata() as FighterCharacterData
+	var o_char := _opponent_picker.get_selected_metadata() as FighterCharacterData
+	_player_portrait.texture = _portrait_for_character(p_char)
+	_opponent_portrait.texture = _portrait_for_character(o_char)
+	_player_info.text = _summary_for_character(p_char, true)
+	_opponent_info.text = _summary_for_character(o_char, false)
+
+func _portrait_for_character(character: FighterCharacterData) -> Texture2D:
+	if character == null:
+		return null
+	if character.character_id == &"khairo":
+		var atlas := AtlasTexture.new()
+		atlas.atlas = preload("res://img khairo/tecnicas/khairo_jab.png")
+		atlas.region = Rect2(120, 10, 270, 290)
+		atlas.filter_clip = true
+		return atlas
+	if character.character_id == &"treinador":
+		var atlas := AtlasTexture.new()
+		atlas.atlas = preload("res://img khairo/trainer/treinador_atlas.png")
+		atlas.region = Rect2(48, 0, 410, 460)
+		atlas.filter_clip = true
+		return atlas
+	if character.presentation_scene != null:
+		var node := character.presentation_scene.instantiate()
+		var sheet := node.get("sheet") as Texture2D
+		var regions: Variant = node.get("regions")
+		node.free()
+		if sheet != null and regions is Array and not (regions as Array).is_empty():
+			var rect: Rect2i = regions[0]
+			var atlas := AtlasTexture.new()
+			atlas.atlas = sheet
+			atlas.region = Rect2(rect.position.x, rect.position.y, rect.size.x, rect.size.y)
+			atlas.filter_clip = true
+			return atlas
+	return null
+
+func _summary_for_character(character: FighterCharacterData, is_player: bool) -> String:
+	if character == null:
+		return ""
+	var style := "Muay Thai" if character.character_id == &"khairo" else (character.ai_profile.style_name if character.ai_profile != null else "Lutador")
+	var hp := progress.player_for_bout().max_health if (is_player and character.character_id == &"khairo") else character.max_health
+	var stam := progress.player_for_bout().max_stamina if (is_player and character.character_id == &"khairo") else character.max_stamina
+	var moves := PackedStringArray()
+	if is_player and character.character_id == &"khairo":
+		for m in progress.loadout_for_bout():
+			if m != null:
+				moves.append(m.display_name)
+	else:
+		if character.technique != null:
+			moves.append(character.technique.display_name)
+		for m in character.rival_techniques:
+			if m != null:
+				moves.append(m.display_name)
+	var tech_line := "Técnicas: " + (", ".join(moves) if not moves.is_empty() else "Golpes básicos")
+	return "%s  ·  Vida %d  ·  Estamina %d\n%s" % [style, int(hp), int(stam), tech_line]
+
+func _scale_for_character(character: FighterCharacterData) -> float:
+	if character == null:
+		return 1.55
+	if character.character_id == &"khairo":
+		return 2.35
+	if character.character_id == &"treinador":
+		return 1.28
+	return 1.55
+
+func _start_free_match() -> void:
+	if arena != null or _suspended_bout != null:
+		return
+	var selected_player := _player_picker.get_selected_metadata() as FighterCharacterData
+	var selected_opponent := _opponent_picker.get_selected_metadata() as FighterCharacterData
+	if selected_player == null or selected_opponent == null:
+		return
+	_is_free_match = true
+	_with_trainer = false
+	arena = data.default_arena.instantiate() as CombatArena
+	var stage_backdrop := _stage_picker.get_selected_metadata() as Texture2D
+	if stage_backdrop != null:
+		arena.set_backdrop(stage_backdrop)
+	var p_data := progress.player_for_bout() if selected_player.character_id == &"khairo" else selected_player.duplicate() as FighterCharacterData
+	var p_loadout: Array[FighterMoveData] = []
+	if selected_player.character_id == &"khairo":
+		p_loadout = progress.loadout_for_bout()
+	var r_data := selected_opponent.duplicate() as FighterCharacterData
+	if r_data.ai_profile == null:
+		var ai := RivalAIProfile.new()
+		ai.style_name = "Muay Thai"
+		ai.preferred_distance = Vector2(65, 94)
+		ai.reaction_delay = 0.22
+		ai.decision_interval = 0.16
+		ai.heavy_preference = 0.45
+		ai.sequence_limit = 2
+		ai.dodge_chance = 0.25
+		r_data.ai_profile = ai
+		if r_data.rival_techniques.is_empty():
+			for tech_path in [
+				"res://data/moves/direto_de_ruptura.tres",
+				"res://data/moves/teep_de_contencao.tres",
+				"res://data/moves/cruzado_curto.tres",
+			]:
+				var tech := load(tech_path) as FighterMoveData
+				if tech != null:
+					r_data.rival_techniques.append(tech)
+	arena.configure_match(p_data, r_data, p_loadout, _scale_for_character(r_data), _scale_for_character(p_data))
+	_enter_arena("Luta livre · %s vs %s" % [p_data.display_name, r_data.display_name])
+
+func _on_lesson_completed(technique: FighterMoveData) -> void:
+	arena.hud.show_result("AULA CONCLUÍDA")
+	var message := "Fundamentos concluídos" if technique == null else "%s praticado" % technique.display_name
+	if technique != null and progress.learn_technique(String(technique.move_id)):
+		_save()
+		message = "Técnica aprendida · %s" % technique.display_name
+	_show_result(message, "Voltar à academia")
+
+func _on_bout_finished(winner: FighterBase) -> void:
+	if _with_trainer:
+		_show_result("", "Voltar à academia")
+		return
+	if _is_free_match:
+		_show_result("Vencedor: %s" % winner.character_data.display_name, "Voltar à preparação")
+		return
+	var won := winner == arena.fighter
+	var previous_level := progress.level()
+	var resolved := progress.resolve_encounter(_active_index, won)
+	_reward_label.text = ""
+	if resolved:
+		_save()
+		var encounter := data.encounters[_active_index]
+		if progress.level() > previous_level:
+			_reward_label.text = "+%d XP   ·   Nível %d   ·   +1 ponto de treino" % [
+				CampaignProgress.XP_PER_LEVEL, progress.level(),
+			]
+		elif progress.next_encounter() < 0:
+			_reward_label.text = "Campanha concluída"
+		var lessons := PackedStringArray()
+		if encounter.reward != null:
+			lessons.append(encounter.reward.display_name)
+		for move in encounter.extra_lessons:
+			lessons.append(move.display_name)
+		if not lessons.is_empty():
+			_reward_label.text += "\nAulas na academia · " + ", ".join(lessons)
+		if not _save_error.is_empty():
+			_reward_label.text += "\n" + _save_error
+
+	var next_label := "Próxima preparação" if resolved and progress.next_encounter() >= 0 else "Voltar à preparação"
+	_show_result(_reward_label.text, next_label)
+
+func _show_result(message: String, next_label: String) -> void:
+	arena.fighter.input_enabled = false
+	arena.opponent.input_enabled = false
+	_arena_academy.hide()
+	_reward_label.text = message
+	_reward_label.visible = not _reward_label.text.is_empty()
+	_retry_button.visible = not _with_trainer
+	_continue_button.text = next_label
+	_result.show()
+	_continue_button.grab_focus()
+
+func _retry_bout() -> void:
+	var was_free := _is_free_match
+	var idx := _active_index
+	_clear_arena()
+	_reset_engine_state()
+	if was_free:
+		_start_free_match()
+	elif idx >= 0:
+		_start_bout(idx)
+	else:
+		_show_preparation()
+
+func _clear_arena() -> void:
+	if arena != null:
+		remove_child(arena)
+		arena.queue_free()
+		arena = null
+
+func _reset_engine_state() -> void:
+	Engine.time_scale = 1.0
+	if get_tree() != null:
+		get_tree().paused = false
+	for action in [
+		&"move_left", &"move_right", &"jump", &"crouch", &"block",
+		&"attack", &"straight", &"hook", &"kick", &"clinch",
+		&"technique_1", &"technique_2", &"technique_3", &"technique_next",
+	]:
+		if InputMap.has_action(action):
+			Input.action_release(action)
+
+func _return_to_preparation() -> void:
+	_clear_arena()
+	_reset_engine_state()
+	if _with_trainer:
+		_with_trainer = false
+		_show_academy()
+	else:
+		_is_free_match = false
+		_show_preparation()
+		_start_button.grab_focus()
+
+func _save() -> void:
+	var error := progress.save(save_path)
+	_save_error = "" if error == OK else "Não foi possível salvar o progresso."

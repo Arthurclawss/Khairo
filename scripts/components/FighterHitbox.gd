@@ -7,6 +7,7 @@ var active: bool = false
 var team_id: int = 0
 var attack_id: int = 0
 var _hit_targets: Dictionary = {}
+@onready var collider: CollisionShape2D = $HitboxCollider
 
 func _ready() -> void:
 	area_entered.connect(_on_area_entered)
@@ -45,6 +46,10 @@ func _try_register(area: Area2D) -> void:
 		return
 	var target_id := hurtbox.get_instance_id()
 	if _hit_targets.has(target_id):
+		return
+	# Overlap notifications can still refer to the shape of the preceding strike.
+	var target_shape := hurtbox.collider
+	if not collider.shape.collide(collider.global_transform, target_shape.shape, target_shape.global_transform):
 		return
 	_hit_targets[target_id] = attack_id
 	target_detected.emit(hurtbox)

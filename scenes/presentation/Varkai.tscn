@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/RivalPresentation.gd" id="rig"]
+[ext_resource type="Texture2D" path="res://art/rivals/varkai.png" id="atlas"]
+
+[ext_resource type="Texture2D" path="res://art/rivals/varkai_golpes.png" id="StrikeAtlas"]
+[ext_resource type="Script" path="res://scripts/presentation/RivalStrikeAnimation.gd" id="StrikeScript"]
+
+[sub_resource type="Resource" id="Strikes"]
+script = ExtResource("StrikeScript")
+sheet = ExtResource("StrikeAtlas")
+regions = Array[Rect2i]([Rect2i(61, 16, 177, 316), Rect2i(328, 19, 289, 314), Rect2i(654, 21, 286, 312), Rect2i(965, 28, 229, 305), Rect2i(62, 349, 147, 303), Rect2i(343, 352, 252, 295), Rect2i(640, 358, 293, 292), Rect2i(965, 364, 253, 288), Rect2i(49, 669, 210, 289), Rect2i(349, 671, 218, 286), Rect2i(667, 667, 196, 293), Rect2i(984, 666, 207, 294), Rect2i(38, 976, 240, 264), Rect2i(390, 967, 152, 272), Rect2i(691, 975, 161, 263), Rect2i(1010, 970, 146, 268)])
+anchors = PackedVector2Array(88, 314, 119, 312, 110, 310, 105, 303, 83, 301, 85, 293, 125, 290, 143, 286, 104, 287, 108, 284, 97, 291, 103, 292, 103, 262, 78, 270, 60, 261, 67, 266)
+chamber_time = 0.35
+extension = 7.0
+
+[node name="Varkai" type="Node2D"]
+script = ExtResource("rig")
+strikes = SubResource("Strikes")
+sheet = ExtResource("atlas")
+regions = Array[Rect2i]([Rect2i(98, 11, 233, 429), Rect2i(498, 26, 323, 414), Rect2i(988, 13, 205, 427), Rect2i(1428, 20, 221, 421), Rect2i(67, 460, 358, 420), Rect2i(503, 459, 312, 421), Rect2i(950, 461, 279, 422), Rect2i(1325, 648, 426, 230)])
+anchors = PackedVector2Array(116, 426, 169, 411, 109, 424, 110, 418, 151, 417, 153, 418, 145, 419, 212, 227)
+standing_height = 171.0
+stride = 35.0
+
+[node name="Sprite" type="Sprite2D" parent="."]

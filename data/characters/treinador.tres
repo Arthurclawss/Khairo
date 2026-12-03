@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="FighterCharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FighterCharacterData.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/RivalAIProfile.gd" id="2"]
+[ext_resource type="Resource" path="res://data/moves/treinador_jab.tres" id="3"]
+[ext_resource type="Resource" path="res://data/moves/treinador_teep.tres" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/presentation/TrainerPresentation.tscn" id="5"]
+
+[ext_resource type="Resource" path="res://data/moves/direto_basico.tres" id="straight_attack"]
+[ext_resource type="Resource" path="res://data/moves/cruzado_basico.tres" id="hook_attack"]
+[ext_resource type="Resource" path="res://data/moves/crouch_punch.tres" id="crouch_light_attack"]
+[ext_resource type="Resource" path="res://data/moves/crouch_kick.tres" id="crouch_heavy_attack"]
+[ext_resource type="Resource" path="res://data/moves/air_punch.tres" id="air_light_attack"]
+[ext_resource type="Resource" path="res://data/moves/air_kick.tres" id="air_heavy_attack"]
+
+[sub_resource type="Resource" id="TrainerProfile"]
+script = ExtResource("2")
+style_name = "Muay Fimeu"
+style = 4
+preferred_distance = Vector2(68, 121)
+reaction_delay = 0.24
+decision_interval = 0.19
+heavy_preference = 0.48
+sequence_limit = 2
+sequence_pause = 0.24
+dodge_chance = 0.42
+dodge_reaction_time = 0.03
+dodge_interval = 1.15
+
+[resource]
+script = ExtResource("1")
+character_id = &"treinador"
+display_name = "Treinador"
+base_color = Color(0.23, 0.57, 0.49, 1)
+body_size = Vector2(65, 180)
+presentation_scene = ExtResource("5")
+ai_profile = SubResource("TrainerProfile")
+movement_speed = 161.0
+light_attack = ExtResource("3")
+heavy_attack = ExtResource("4")
+full_muay_thai = true
+straight_attack = ExtResource("straight_attack")
+hook_attack = ExtResource("hook_attack")
+crouch_light_attack = ExtResource("crouch_light_attack")
+crouch_heavy_attack = ExtResource("crouch_heavy_attack")
+air_light_attack = ExtResource("air_light_attack")
+air_heavy_attack = ExtResource("air_heavy_attack")

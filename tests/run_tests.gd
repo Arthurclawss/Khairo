@@ -117,12 +117,15 @@ func _test_khairo_rig_ordering() -> void:
 	var all_sprites := art_root.find_children("*", "Sprite2D", true, false)
 	var textures_seen := {}
 	var all_sprite_resources_valid := all_sprites.size() == 13
+	var visible_parts := 0
 	for child in all_sprites:
 		var sprite := child as Sprite2D
-		all_sprite_resources_valid = all_sprite_resources_valid and sprite.visible and sprite.texture != null
+		all_sprite_resources_valid = all_sprite_resources_valid and sprite.texture != null
+		if sprite.visible:
+			visible_parts += 1
 		if sprite.texture != null:
 			textures_seen[sprite.texture.resource_path] = true
-	_check(all_sprite_resources_valid, "All 13 art pieces are visible and textured")
+	_check(all_sprite_resources_valid and visible_parts == 7 and rear_thigh.find_children("*", "Polygon2D", true, false).size() == 1 and lead_thigh.find_children("*", "Polygon2D", true, false).size() == 1, "Upper-body sprites and two connected leg skins are displayed")
 	_check(textures_seen.size() == 13, "Each anatomical piece uses one unique texture")
 	var every_sprite_above_arena := true
 	for child in all_sprites:
@@ -154,7 +157,7 @@ func _test_khairo_rig_ordering() -> void:
 	_check(_effective_z(lead_thigh, art_root) == 2, "Lead leg stays behind torso and shorts")
 	_check(_effective_z(torso_sprite, art_root) == 3, "Torso occupies the central layer")
 	_check(_effective_z(head_node, art_root) == 4 and _effective_z(lead_upper, art_root) == 2, "Head stays in front while both shoulder seams remain behind the torso")
-	_check(_effective_z(shorts_sprite, art_root) == 5, "Shorts cover both thigh seams")
+	_check(_effective_z(shorts_sprite, art_root) < _effective_z(rear_thigh.find_children("*", "Polygon2D", true, false)[0], art_root) and _effective_z(shorts_sprite.get_node("FrontPanel"), art_root) == 5, "Thighs sit between the shorts lining and front hems")
 	_check(_effective_z(rear_fore, art_root) == 6 and _effective_z(lead_fore, art_root) == 6, "Both guarded fists render above the torso")
 
 	var rear_elbow := rear_fore.global_position
@@ -231,6 +234,36 @@ func _test_khairo_rig_ordering() -> void:
 	rig.present(0.0, FighterFSM.State.ATTACK_RECOVERY, Vector2.ZERO, 1.0, kick_move)
 	_check(rear_sole_anchor.global_position.distance_to(guard_rear_foot) < 0.75, "Rear foot returns to stance after kick recovery")
 
+	# Move the rig as gameplay does before sampling the animation tick.
+	for facing in [1.0, -1.0]:
+		rig.scale = Vector2(facing * 2.35, 2.35)
+		for direction in [1.0, -1.0]:
+			var previous_plant := Vector2.ZERO
+			var previous_phase := -1.0
+			var largest_slip := 0.0
+			var contacts := 0
+			var max_width_change := 0.0
+			var max_height_change := 0.0
+			var standing_height := art_root.global_position.y
+			for tick in 48:
+				var travel: float = 2.5 * facing * direction
+				rig.position.x += travel
+				rig.present(1.0 / 60, FighterFSM.State.NEUTRAL, Vector2(travel * 60, 0), 0, null)
+				var width_change := absf(rig.lead_step.x - rig.rear_step.x)
+				max_width_change = maxf(max_width_change, width_change)
+				max_height_change = maxf(max_height_change, absf(art_root.global_position.y - standing_height))
+				var plant := rear_sole_anchor if direction > 0.0 else lead_sole_anchor
+				if tick > 15 and rig.step_phase < 0.5 and rig.step_phase > previous_phase:
+					largest_slip = maxf(largest_slip, previous_plant.distance_to(plant.global_position))
+					contacts += 1
+				previous_phase = rig.step_phase
+				previous_plant = plant.global_position
+			_check(max_width_change < 48.0 and max_height_change < 22.0, "Guard steps keep a compact stance and level pelvis")
+			_check(contacts > 0 and largest_slip < 0.2, "Support foot stays planted through advance and retreat")
+			for tick in 10:
+				rig.present(1.0 / 60, FighterFSM.State.NEUTRAL, Vector2(150, 0), 0, null)
+			_check(rig.step_direction == 0 and rig.lead_step.is_zero_approx() and rig.rear_step.is_zero_approx(), "Blocked steps settle back into stance")
+
 	rig.queue_free()
 	await process_frame
 
@@ -254,7 +287,7 @@ func _test_integrated_scene() -> void:
 	_check(opponent.controller is AIFighterController, "AI controller is injected")
 	_check(fighter.character_data != opponent.character_data, "Participants have separate data")
 	_check(fighter.character_data.heavy_attack != null, "Khairo has a configured kick move")
-	_check(fighter.character_data.heavy_attack.animation_name == &"attack_kick", "Kick selects the dedicated presentation animation")
+	_check(fighter.character_data.heavy_attack.animation_name == &"attack_kick_side", "Standing kick selects the side-kick animation")
 	var kick_button := arena.get_node_or_null("UI/KickButton") as Button
 	_check(kick_button != null and kick_button.visible, "Combat HUD exposes a visible kick button")
 	_check(fighter.presentation is KhairoPresentation, "Khairo modular presentation is injected")
@@ -271,19 +304,14 @@ func _test_integrated_scene() -> void:
 		_check(art_stays_above_arena, "All Khairo limbs render above arena and ground in CombatScene")
 
 		fighter.presentation.present(0.0, FighterFSM.State.ATTACK_ACTIVE, Vector2.ZERO, 1.0, fighter.character_data.light_attack)
-		var fist_anchor := fighter.presentation.get_node("ArtRoot/RearUpperArm/RearForearm/Sprite/FistAnchor") as Marker2D
+		var jab_sprite := fighter.presentation.get_node("TechniqueSprite") as Sprite2D
+		var knuckles := jab_sprite.to_global(jab_sprite.offset + Vector2(425, 108))
 		var move := fighter.character_data.light_attack
 		var hitbox_center := fighter.to_global(Vector2(absf(move.hitbox_offset.x) * fighter.facing, move.hitbox_offset.y))
 		var half_hitbox := move.hitbox_size * 0.5
-		var fist_delta := fist_anchor.global_position - hitbox_center
-		_check(absf(fist_delta.x) <= half_hitbox.x and absf(fist_delta.y) <= half_hitbox.y, "Active rear fist overlaps the configured combat hitbox")
-		fighter.presentation.present(0.0, FighterFSM.State.ATTACK_ACTIVE, Vector2.ZERO, 0.0, fighter.character_data.heavy_attack)
-		var foot_anchor := fighter.presentation.get_node("ArtRoot/RearThigh/RearShin/RearFoot/Sprite/SoleAnchor") as Marker2D
-		var kick_move := fighter.character_data.heavy_attack
-		var kick_hitbox_center := fighter.to_global(Vector2(absf(kick_move.hitbox_offset.x) * fighter.facing, kick_move.hitbox_offset.y))
-		var kick_half_hitbox := kick_move.hitbox_size * 0.5
-		var foot_delta := foot_anchor.global_position - kick_hitbox_center
-		_check(absf(foot_delta.x) <= kick_half_hitbox.x and absf(foot_delta.y) <= kick_half_hitbox.y, "Active rear foot overlaps the configured kick hitbox")
+		var fist_delta := knuckles - hitbox_center
+		_check(jab_sprite.visible and absf(fist_delta.x) <= half_hitbox.x and absf(fist_delta.y) <= half_hitbox.y, "Active jab overlaps the configured combat hitbox")
+		_test_side_kick_contact(fighter)
 		fighter.presentation.present(0.0, FighterFSM.State.NEUTRAL, Vector2.ZERO, 0.0, null)
 
 	fighter.request_heavy_attack()
@@ -304,6 +332,30 @@ func _test_integrated_scene() -> void:
 	_check(not hitbox_has_illegal_self_hit(fighter), "Fighter cannot hit its own team")
 	arena.queue_free()
 	await process_frame
+
+func _test_side_kick_contact(fighter: FighterBase) -> void:
+	var sprite := fighter.presentation.get_node("KickPoseSprite") as Sprite2D
+	var original_facing := fighter.facing
+	var kicks: Array[FighterMoveData] = [fighter.character_data.heavy_attack, preload("res://data/moves/chute_de_interceptacao.tres")]
+	# Landmarks in the side-kick texture: heel, blade of the foot and supporting sole.
+	var heel := Vector2(324, 102) - sprite.texture.get_size() * 0.5
+	var blade := Vector2(344, 80) - sprite.texture.get_size() * 0.5
+	var sole := Vector2(154, 408) - sprite.texture.get_size() * 0.5
+	for move in kicks:
+		for direction in [-1, 1]:
+			fighter.facing = direction
+			fighter._apply_facing()
+			fighter._configure_hitbox(move)
+			var hitbox_rect := fighter.hitbox_collider.shape.get_rect()
+			for progress: float in [0.0, 0.5, 1.0]:
+				fighter.presentation.present(0.0, FighterFSM.State.ATTACK_ACTIVE, Vector2.ZERO, progress, move)
+				var actual_heel := fighter.hitbox_collider.to_local(sprite.to_global(heel))
+				var actual_blade := fighter.hitbox_collider.to_local(sprite.to_global(blade))
+				var context := "%s facing %d at %.1f" % [move.display_name, direction, progress]
+				_check(sprite.is_visible_in_tree() and hitbox_rect.has_point(actual_heel) and hitbox_rect.has_point(actual_blade), "Visible foot meets hitbox: " + context)
+				_check(absf(sprite.to_global(sole).y - fighter.global_position.y) < 0.5, "Support foot stays grounded: " + context)
+	fighter.facing = original_facing
+	fighter._apply_facing()
 
 func hitbox_has_illegal_self_hit(fighter: FighterBase) -> bool:
 	return fighter.hitbox.team_id != fighter.hurtbox.team_id

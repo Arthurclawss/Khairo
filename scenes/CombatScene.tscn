@@ -72,66 +72,227 @@ script = ExtResource("7_resolver")
 script = ExtResource("8_hud")
 
 [node name="FighterLabel" type="Label" parent="UI" unique_id=901738003]
-offset_left = 20.0
-offset_top = 5.0
-offset_right = 220.0
-offset_bottom = 20.0
+offset_left = 24.0
+offset_top = 12.0
+offset_right = 404.0
+offset_bottom = 36.0
+theme_override_font_sizes/font_size = 18
 text = "KHAIRO"
 
 [node name="FighterHealthBar" type="ProgressBar" parent="UI" unique_id=550683504]
-offset_left = 20.0
-offset_top = 22.0
-offset_right = 220.0
-offset_bottom = 40.0
+offset_left = 24.0
+offset_top = 38.0
+offset_right = 404.0
+offset_bottom = 66.0
 value = 100.0
 show_percentage = false
+
+[node name="FighterHealthText" type="Label" parent="UI/FighterHealthBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 14
+text = "100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="FighterStaminaBar" type="ProgressBar" parent="UI" unique_id=937588879]
-offset_left = 20.0
-offset_top = 44.0
-offset_right = 220.0
-offset_bottom = 58.0
+offset_left = 24.0
+offset_top = 72.0
+offset_right = 344.0
+offset_bottom = 94.0
 value = 100.0
 show_percentage = false
+
+[node name="FighterStaminaText" type="Label" parent="UI/FighterStaminaBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 13
+text = "Mana 100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="OpponentLabel" type="Label" parent="UI" unique_id=2056317084]
-offset_left = 932.0
-offset_top = 5.0
-offset_right = 1132.0
-offset_bottom = 20.0
+offset_left = 748.0
+offset_top = 12.0
+offset_right = 1128.0
+offset_bottom = 36.0
+theme_override_font_sizes/font_size = 18
 text = "OPONENTE"
+horizontal_alignment = 2
 
 [node name="OpponentHealthBar" type="ProgressBar" parent="UI" unique_id=1869899883]
-offset_left = 932.0
-offset_top = 22.0
-offset_right = 1132.0
-offset_bottom = 40.0
+offset_left = 748.0
+offset_top = 38.0
+offset_right = 1128.0
+offset_bottom = 66.0
 value = 100.0
+fill_mode = 1
 show_percentage = false
+
+[node name="OpponentHealthText" type="Label" parent="UI/OpponentHealthBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 14
+text = "100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="OpponentStaminaBar" type="ProgressBar" parent="UI" unique_id=787059279]
-offset_left = 932.0
-offset_top = 44.0
-offset_right = 1132.0
-offset_bottom = 58.0
+offset_left = 808.0
+offset_top = 72.0
+offset_right = 1128.0
+offset_bottom = 94.0
 value = 100.0
+fill_mode = 1
 show_percentage = false
 
+[node name="OpponentStaminaText" type="Label" parent="UI/OpponentStaminaBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 13
+text = "Mana 100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="ControlsLabel" type="Label" parent="UI" unique_id=1683949261]
+visible = false
 offset_left = 20.0
 offset_top = 78.0
 offset_right = 1132.0
 offset_bottom = 108.0
-text = "CONTROLES:  ← → mover    Z socar    C chutar    X defender"
+text = "← → mover    ↑ pular    ↓ agachar    Z jab    V direto    B cruzado    C chutar    X defender    H clinch"
 horizontal_alignment = 1
 
 [node name="ObjectiveLabel" type="Label" parent="UI" unique_id=114327630]
-offset_left = 20.0
-offset_top = 108.0
-offset_right = 1132.0
-offset_bottom = 138.0
+offset_left = 24.0
+offset_top = 102.0
+offset_right = 1128.0
+offset_bottom = 132.0
+theme_override_font_sizes/font_size = 15
 text = "Estrutura base: mesmo lutador, controladores diferentes"
 horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CommandsButton" type="Button" parent="UI"]
+offset_left = 496.0
+offset_top = 18.0
+offset_right = 656.0
+offset_bottom = 52.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Comandos [F1]"
+
+[node name="SkillSlots" type="HBoxContainer" parent="UI"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -96.0
+offset_right = 594.0
+offset_bottom = -20.0
+theme_override_constants/separation = 10
+
+[node name="Slot1" type="PanelContainer" parent="UI/SkillSlots"]
+custom_minimum_size = Vector2(180, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Label" type="Label" parent="UI/SkillSlots/Slot1"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "[1] Vazio"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="Slot2" type="PanelContainer" parent="UI/SkillSlots"]
+custom_minimum_size = Vector2(180, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Label" type="Label" parent="UI/SkillSlots/Slot2"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "[2] Vazio"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="Slot3" type="PanelContainer" parent="UI/SkillSlots"]
+custom_minimum_size = Vector2(180, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Label" type="Label" parent="UI/SkillSlots/Slot3"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "[3] Vazio"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="CommandsPanel" type="PanelContainer" parent="UI"]
+process_mode = 3
+visible = false
+offset_left = 266.0
+offset_top = 110.0
+offset_right = 886.0
+offset_bottom = 510.0
+
+[node name="Margin" type="MarginContainer" parent="UI/CommandsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="Layout" type="VBoxContainer" parent="UI/CommandsPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="UI/CommandsPanel/Margin/Layout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "COMANDOS DE COMBATE"
+horizontal_alignment = 1
+
+[node name="Body" type="Label" parent="UI/CommandsPanel/Margin/Layout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Movimentação:  ← / → ou A / D   ·   Pular: ↑ / W   ·   Agachar: ↓ / S
+Defesa:  X (em pé ou agachado)   ·   Clinch: H (pressione rápido para dominar)
+
+Golpes Básicos:
+  Z  ·  Jab (rápido, baixo custo)
+  V  ·  Direto (médio alcance)
+  B  ·  Cruzado (forte, curto alcance)
+  C  ·  Chute / Chute Agachado / Chute Aéreo
+
+Habilidades Extras (Loadout):
+  1 · 2 · 3  ·  Dispara as 3 habilidades equipadas (Q alterna página se houver mais)"
+autowrap_mode = 2
+
+[node name="CloseCommandsButton" type="Button" parent="UI/CommandsPanel/Margin/Layout"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Voltar à Luta [Esc]"
 
 [node name="ResultLabel" type="Label" parent="UI" unique_id=1012767860]
 visible = false
@@ -145,10 +306,56 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="KickButton" type="Button" parent="UI"]
-offset_left = 980.0
-offset_top = 552.0
-offset_right = 1128.0
-offset_bottom = 624.0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -172.0
+offset_top = -96.0
+offset_right = -24.0
+offset_bottom = -24.0
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 20
 text = "CHUTE\nC"
+
+[node name="JabButton" type="Button" parent="UI"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -524.0
+offset_top = -96.0
+offset_right = -422.0
+offset_bottom = -24.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 20
+text = "JAB\nZ"
+
+[node name="StraightButton" type="Button" parent="UI"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -412.0
+offset_top = -96.0
+offset_right = -306.0
+offset_bottom = -24.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 20
+text = "DIRETO\nV"
+
+[node name="HookButton" type="Button" parent="UI"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -296.0
+offset_top = -96.0
+offset_right = -182.0
+offset_bottom = -24.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 20
+text = "CRUZADO\nB"

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FighterMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="move"]
+
+[resource]
+script = ExtResource("move")
+move_id = &"chute_baixo"
+display_name = "Chute Baixo"
+animation_name = &"attack_kick_low"
+damage = 17
+stamina_cost = 18
+startup_duration = 0.34
+active_duration = 0.12
+recovery_duration = 0.42
+cooldown_duration = 4.5
+hitbox_size = Vector2(53, 36)
+hitbox_offset = Vector2(66, -48)
+guard_stamina_extra = 4
+impact_kind = 3
+hit_height = 2

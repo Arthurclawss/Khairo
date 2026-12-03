@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/RivalPresentation.gd" id="rig"]
+[ext_resource type="Texture2D" path="res://art/rivals/tazume.png" id="atlas"]
+
+[ext_resource type="Texture2D" path="res://art/rivals/tazume_golpes.png" id="StrikeAtlas"]
+[ext_resource type="Script" path="res://scripts/presentation/RivalStrikeAnimation.gd" id="StrikeScript"]
+
+[sub_resource type="Resource" id="Strikes"]
+script = ExtResource("StrikeScript")
+sheet = ExtResource("StrikeAtlas")
+regions = Array[Rect2i]([Rect2i(76, 9, 171, 302), Rect2i(350, 10, 241, 301), Rect2i(688, 11, 237, 299), Rect2i(1008, 12, 194, 300), Rect2i(63, 323, 167, 290), Rect2i(349, 322, 241, 291), Rect2i(649, 323, 289, 289), Rect2i(985, 330, 245, 282), Rect2i(62, 631, 192, 299), Rect2i(361, 633, 213, 297), Rect2i(690, 632, 200, 298), Rect2i(1012, 630, 192, 301), Rect2i(45, 944, 244, 293), Rect2i(379, 942, 178, 294), Rect2i(695, 943, 177, 294), Rect2i(1017, 943, 160, 294)])
+anchors = PackedVector2Array(85, 300, 107, 299, 96, 297, 96, 298, 120, 288, 88, 289, 140, 287, 140, 280, 96, 297, 106, 295, 101, 296, 96, 299, 104, 291, 90, 292, 71, 292, 70, 292)
+chamber_time = 0.62
+extension = 3.0
+
+[node name="Tazume" type="Node2D"]
+script = ExtResource("rig")
+strikes = SubResource("Strikes")
+sheet = ExtResource("atlas")
+regions = Array[Rect2i]([Rect2i(123, 12, 212, 416), Rect2i(517, 12, 284, 413), Rect2i(999, 17, 175, 406), Rect2i(1440, 12, 226, 419), Rect2i(64, 453, 326, 419), Rect2i(473, 455, 388, 417), Rect2i(934, 470, 306, 397), Rect2i(1358, 722, 388, 140)])
+anchors = PackedVector2Array(105, 413, 144, 410, 90, 403, 112, 416, 135, 416, 149, 414, 192, 394, 193, 137)
+standing_height = 166.0
+stride = 54.0
+
+[node name="Sprite" type="Sprite2D" parent="."]

@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/RivalPresentation.gd" id="rig"]
+[ext_resource type="Texture2D" path="res://art/rivals/odrak.png" id="atlas"]
+
+[ext_resource type="Texture2D" path="res://art/rivals/odrak_golpes.png" id="StrikeAtlas"]
+[ext_resource type="Script" path="res://scripts/presentation/RivalStrikeAnimation.gd" id="StrikeScript"]
+
+[sub_resource type="Resource" id="Strikes"]
+script = ExtResource("StrikeScript")
+sheet = ExtResource("StrikeAtlas")
+regions = Array[Rect2i]([Rect2i(55, 15, 186, 289), Rect2i(354, 14, 251, 290), Rect2i(683, 14, 257, 290), Rect2i(1002, 17, 184, 287), Rect2i(78, 321, 138, 293), Rect2i(358, 322, 230, 292), Rect2i(665, 332, 270, 282), Rect2i(999, 338, 222, 271), Rect2i(50, 635, 199, 292), Rect2i(353, 638, 218, 289), Rect2i(688, 633, 191, 295), Rect2i(1003, 638, 187, 289), Rect2i(40, 948, 229, 293), Rect2i(391, 944, 143, 297), Rect2i(690, 953, 158, 287), Rect2i(1021, 946, 155, 295)])
+anchors = PackedVector2Array(92, 287, 106, 288, 95, 288, 91, 285, 81, 291, 61, 290, 101, 280, 124, 269, 99, 290, 108, 287, 94, 293, 93, 287, 104, 291, 75, 295, 59, 285, 59, 293)
+chamber_time = 0.48
+extension = 8.0
+
+[node name="Odrak" type="Node2D"]
+script = ExtResource("rig")
+strikes = SubResource("Strikes")
+sheet = ExtResource("atlas")
+regions = Array[Rect2i]([Rect2i(113, 14, 242, 421), Rect2i(516, 35, 314, 400), Rect2i(1012, 21, 181, 413), Rect2i(1442, 23, 218, 414), Rect2i(67, 471, 368, 407), Rect2i(577, 450, 197, 428), Rect2i(972, 488, 261, 387), Rect2i(1327, 741, 441, 128)])
+anchors = PackedVector2Array(120, 418, 160, 397, 91, 410, 108, 411, 147, 404, 64, 425, 138, 384, 220, 125)
+standing_height = 182.0
+stride = 49.0
+
+[node name="Sprite" type="Sprite2D" parent="."]

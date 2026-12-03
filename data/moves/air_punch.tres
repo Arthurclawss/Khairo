@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FighterMoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="1_move"]
+
+[resource]
+script = ExtResource("1_move")
+move_id = &"air_punch"
+display_name = "Soco Aéreo"
+animation_name = &"attack_air_light"
+damage = 11.0
+stamina_cost = 9.0
+startup_duration = 0.075
+active_duration = 0.11
+recovery_duration = 0.13
+cancel_on_land = true
+hitbox_size = Vector2(58, 44)
+hitbox_offset = Vector2(48, -36)
+hit_height = 3
+knockback = 85.0
+hit_stun_duration = 0.40

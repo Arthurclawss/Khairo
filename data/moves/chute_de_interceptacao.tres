@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FighterMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+move_id = &"chute_de_interceptacao"
+display_name = "Chute de Interceptação"
+animation_name = &"attack_kick_side"
+damage = 17.0
+stamina_cost = 15.0
+startup_duration = 0.2
+active_duration = 0.11
+recovery_duration = 0.33
+cooldown_duration = 2.8
+hitbox_size = Vector2(102, 44)
+hitbox_offset = Vector2(127, -157)
+hit_height = 1

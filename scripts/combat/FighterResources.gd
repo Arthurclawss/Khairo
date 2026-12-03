@@ -10,6 +10,7 @@ var max_health: float = 100.0
 var max_stamina: float = 100.0
 var current_health: float = 100.0
 var current_stamina: float = 100.0
+var practice_mode: bool = false
 
 var _stamina_recovery_rate: float = 18.0
 var _stamina_recovery_delay: float = 0.8
@@ -59,10 +60,14 @@ func consume_stamina(amount: float) -> bool:
 	stamina_changed.emit(current_stamina, max_stamina)
 	return true
 
-func take_block_damage(damage: float) -> bool:
+func drain_stamina(amount: float) -> void:
+	consume_stamina(minf(amount, current_stamina))
+
+func take_block_damage(damage: float, extra_cost: float = 0.0) -> bool:
 	reset_recovery_delay()
-	if current_stamina >= _block_stamina_cost:
-		current_stamina -= _block_stamina_cost
+	var cost := _block_stamina_cost + extra_cost
+	if current_stamina >= cost:
+		current_stamina -= cost
 		stamina_changed.emit(current_stamina, max_stamina)
 		take_raw_damage(damage * _chip_damage_modifier)
 		return false
@@ -77,8 +82,15 @@ func take_raw_damage(damage: float) -> void:
 	if current_health <= 0.0:
 		return
 	reset_recovery_delay()
-	current_health = clampf(current_health - maxf(damage, 0.0), 0.0, max_health)
+	var minimum := 1.0 if practice_mode else 0.0
+	current_health = clampf(current_health - maxf(damage, 0.0), minimum, max_health)
 	health_changed.emit(current_health, max_health)
 	if current_health <= 0.0 and not _depletion_emitted:
 		_depletion_emitted = true
 		health_depleted.emit()
+
+func recover_for_practice() -> void:
+	current_health = max_health
+	current_stamina = max_stamina
+	health_changed.emit(current_health, max_health)
+	stamina_changed.emit(current_stamina, max_stamina)
