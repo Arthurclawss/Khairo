@@ -31,6 +31,8 @@ sheet = ExtResource("atlas")
 regions = Array[Rect2i]([Rect2i(98, 11, 233, 429), Rect2i(498, 26, 323, 414), Rect2i(988, 13, 205, 427), Rect2i(1428, 20, 221, 421), Rect2i(67, 460, 358, 420), Rect2i(503, 459, 312, 421), Rect2i(950, 461, 279, 422), Rect2i(1325, 648, 426, 230)])
 anchors = PackedVector2Array(116, 426, 169, 411, 109, 424, 110, 418, 151, 417, 153, 418, 145, 419, 212, 227)
 standing_height = 171.0
-stride = 35.0
+walk_joint_x = Vector4(0.37, 0.67, 0.11, 0.75)
+air_tuck = 1.02
+air_lean = 1.25
 
 [node name="Sprite" type="Sprite2D" parent="."]

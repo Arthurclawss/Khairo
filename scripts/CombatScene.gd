@@ -18,8 +18,10 @@ const CAMERA_ZOOM_WIDE := 1.12
 
 var log_combat: bool = true
 
+const CombatSFXScript := preload("res://scripts/audio/CombatSFX.gd")
 var _fight_over: bool = false
 var _camera: Camera2D
+var _sfx: Node
 var clinch := FighterClinch.new()
 
 func set_backdrop(texture: Texture2D) -> void:
@@ -53,12 +55,14 @@ const MUAY_THAI_MOVES: Array[FighterMoveData] = [
 ]
 
 func _complete_repertoire(fighter: FighterBase) -> void:
-	if fighter.character_data.full_muay_thai:
-		if fighter.character_data.signature_move != null and not fighter.technique_loadout.has(fighter.character_data.signature_move):
-			fighter.technique_loadout.push_front(fighter.character_data.signature_move)
-		for move in MUAY_THAI_MOVES:
-			if not fighter.technique_loadout.has(move):
-				fighter.technique_loadout.append(move)
+	# Cada lutador usa seu arsenal próprio (até 3 técnicas diretas nas teclas 1, 2 e 3).
+	var sig := fighter.character_data.signature_move
+	if sig == null or fighter.technique_loadout.has(sig):
+		return
+	if fighter == $Opponent:
+		fighter.technique_loadout.push_front(sig)
+	elif fighter.character_data.character_id != &"khairo":
+		fighter.technique_loadout.append(sig)
 
 func configure_match(
 	player_data: FighterCharacterData,
@@ -104,6 +108,10 @@ func _ready() -> void:
 	opponent.attack_connected.connect(_on_attack_connected)
 	fighter.defeated.connect(_on_fighter_defeated)
 	opponent.defeated.connect(_on_fighter_defeated)
+	_sfx = CombatSFXScript.new()
+	add_child(_sfx)
+	_sfx.bind_fighter(fighter)
+	_sfx.bind_fighter(opponent)
 	hud.kick_pressed.connect(fighter.request_heavy_attack)
 	hud.punch_pressed.connect(fighter.request_button_attack)
 	hud.setup(fighter.resources, opponent.resources)
@@ -147,6 +155,8 @@ func _on_attack_connected(
 	if _fight_over:
 		return
 	var result := impact_resolver.resolve_impact(attacker, defender, move)
+	if _sfx != null:
+		_sfx.play_impact(attacker, result, move)
 	if not log_combat:
 		return
 	print(
@@ -162,6 +172,8 @@ func _on_fighter_defeated(loser: FighterBase) -> void:
 	if _fight_over:
 		return
 	_fight_over = true
+	if _sfx != null:
+		_sfx.play_ko(loser)
 	var winner := opponent if loser == fighter else fighter
 	hud.show_result("%s VENCEU" % winner.character_data.display_name.to_upper())
 	if log_combat:

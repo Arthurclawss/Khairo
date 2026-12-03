@@ -20,6 +20,14 @@ const PUNCH_ATLASES := {
 	&"cruzado_basico": HOOK, &"cruzado_curto": HOOK, &"contra_golpe": CROSS,
 }
 
+# Median visible height for each row of these full-body sheets.
+const ROW_HEIGHTS := {
+	LEGS: [395.0, 398.0, 396.0],
+	ELBOWS: [383.0, 380.0, 381.0],
+	STEPS: [387.0, 387.0, 386.0],
+	GRAB: [391.0, 385.0, 400.0],
+}
+
 # Atlas, row and floor anchors measured in each cell.
 const POSES := {
 	&"joelhada_de_entrada": [LEGS, 0, [Vector2(188,413), Vector2(155,412), Vector2(170,414)]],
@@ -85,7 +93,7 @@ func select_pose(state: FighterFSM.State, progress: float, move: FighterMoveData
 	var anchor: Vector2 = data[2][column]
 	if state in [FighterFSM.State.CLINCH_HELD, FighterFSM.State.CLINCH_HOLD, FighterFSM.State.CLINCH_KNEE]:
 		anchor.x += 27.0
-	_draw_cell(data[0], Vector2i(column, data[1]), 418, anchor, 0.255)
+	_draw_cell(data[0], Vector2i(column, data[1]), 418, anchor, STANDING_HEIGHT / ROW_HEIGHTS[data[0]][data[1]])
 	return true
 
 func _punch_frame(state: FighterFSM.State, progress: float, atlas: Texture2D) -> void:

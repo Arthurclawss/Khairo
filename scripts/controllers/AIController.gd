@@ -62,16 +62,12 @@ func sample(delta: float, intent: FighterIntent) -> void:
 		var press_interval := lerpf(0.22, 0.11, float(tier - 1) / 5.0)
 		if _decision_time <= 0.0 and _fighter.clinch != null and _fighter.clinch.elapsed >= 0.14:
 			_decision_time = press_interval
-			var my_presses := _fighter.clinch.presses_for(_fighter)
-			var opp_presses := _fighter.clinch.presses_for(_target as FighterBase) if _target is FighterBase else 0
-			var knee_chance := 0.25 + 0.08 * float(tier - 1)
-			if _fighter.fsm.current_state == FighterFSM.State.CLINCH_HOLD and (_fighter.character_data.full_muay_thai or my_presses > opp_presses) and randf() < knee_chance:
-				for slot in _fighter.technique_loadout.size():
-					var tech := _fighter.get_technique(slot)
-					if tech != null and tech.clinch_compatible:
-						intent.technique_slot = slot
-						return
 			intent.clinch_pressed = true
+			for slot in _fighter.technique_loadout.size():
+				var technique := _fighter.get_technique(slot)
+				if technique != null and technique.clinch_compatible:
+					intent.technique_slot = slot
+					break
 		return
 	if _profile == null and _external_action < 0:
 		_sample_training_opponent(delta, intent)
@@ -272,6 +268,30 @@ func _try_tactical_read(target: FighterBase, legal: PackedInt32Array, intent: Fi
 	var stamina_ratio := _fighter.resources.current_stamina / maxf(_fighter.resources.max_stamina, 1.0)
 	var target_phase := int(_observed[5])
 	var exposed := target_phase == FighterCombat.Phase.RECOVERY
+	var is_heavy := _fighter.character_data.weight_factor >= 1.2
+	var is_light := _fighter.character_data.weight_factor <= 0.92
+
+	# 0. Light/agile zoners jump out of corner pressure to switch sides
+	if is_light and _profile.style == RivalAIProfile.Style.RANGE and _fighter.has_combat_bounds():
+		var wall_clearance := minf(_fighter.global_position.x - _fighter.combat_bounds.x, _fighter.combat_bounds.y - _fighter.global_position.x)
+		if wall_clearance < 55.0 and distance < 105.0 and tier >= 2 and randf() < 0.45:
+			intent.jump_pressed = true
+			intent.movement_axis = signf(_observed[0])
+			_pending_air_attack = true
+			return true
+
+	# 0b. Heavy tanks and Muay Khao (Odrak) actively seek and exploit clinch leverage
+	var is_clinch_style := _profile.style == RivalAIProfile.Style.CLINCH
+	if (is_heavy or is_clinch_style) and _fighter.clinch != null:
+		if _fighter.clinch.can_grab(_fighter, target):
+			var clinch_prob := (0.42 + 0.08 * float(tier - 1)) if is_clinch_style else (0.16 + 0.04 * float(tier - 1))
+			if randf() < clinch_prob:
+				intent.clinch_pressed = true
+				return true
+		elif is_clinch_style and _fighter.clinch.can_attempt() and distance <= _fighter.clinch.grab_reach(_fighter) + 34.0 and randf() < 0.35:
+			_held_action = Action.ADVANCE
+			_apply_action(Action.ADVANCE, intent, false)
+			return true
 
 	# 1. Anti-air guard/check when opponent jumps in close
 	if not target.is_grounded() and distance < 135.0 and tier >= 2:
@@ -283,9 +303,9 @@ func _try_tactical_read(target: FighterBase, legal: PackedInt32Array, intent: Fi
 				intent.guard_held = true
 			return true
 
-	# 1b. Active guard against incoming attacks (stands or crouches to match threat)
+	# 1b. Active guard against incoming attacks (heavy tanks guard more reliably)
 	if target_phase in [FighterCombat.Phase.STARTUP, FighterCombat.Phase.ACTIVE] and distance <= _profile.preferred_distance.y + 28.0:
-		var guard_prob := 0.14 + 0.12 * float(tier - 1)
+		var guard_prob := (0.14 + 0.12 * float(tier - 1)) + (0.16 if is_heavy else 0.0)
 		if randf() < guard_prob:
 			_held_action = Action.GUARD
 			intent.guard_held = true
@@ -356,7 +376,7 @@ func _choose_by_style(legal: PackedInt32Array) -> int:
 	if distance > _profile.preferred_distance.y:
 		return Action.ADVANCE
 	if _profile.style == RivalAIProfile.Style.CLINCH and _fighter.clinch != null and _fighter.clinch.can_attempt():
-		if distance > _fighter.get_move_reach(FighterBase.CLINCH_ENTRY) and randf() < 0.6:
+		if distance > _fighter.clinch.grab_reach(_fighter) and randf() < 0.6:
 			return Action.ADVANCE
 
 	var in_range := PackedInt32Array()

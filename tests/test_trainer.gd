@@ -168,9 +168,18 @@ func _test_pause_and_spar() -> void:
 	release.pressed = false
 	Input.parse_input_event(release)
 	Input.flush_buffered_events()
-	_check(_campaign.get_node("%Academy").visible, "Esc abre a academia durante o prólogo")
-	if not _campaign.get_node("%Academy").visible:
-		_press_button("%ArenaAcademy")
+	_check(_campaign.get_node("%PauseMenu").visible, "Esc abre o menu de pausa durante o prólogo")
+	if _campaign.get_node("%PauseMenu").visible:
+		_press_button("%PauseResume")
+	_check(not _campaign.get_node("%PauseMenu").visible, "Continuar fecha o menu de pausa")
+	_check(_campaign.arena == prologue, "Retoma a mesma luta interrompida")
+	_check(prologue.opponent.position.is_equal_approx(position), "A luta pausada preserva a posição do rival")
+	_check(is_equal_approx(prologue.fighter.resources.current_health, health), "A luta pausada preserva a vida")
+	prologue.fighter.resources.take_raw_damage(1000.0)
+	_press_button("%Continue")
+	var next_encounter := _campaign.progress.next_encounter()
+	var level := _campaign.progress.level()
+	_press_button("%Practice")
 	_press_button("%Sparring")
 	await _frames(5)
 	_check(_campaign.arena != prologue, "Mano a mano usa um duelo independente")
@@ -179,14 +188,9 @@ func _test_pause_and_spar() -> void:
 	_check(not _campaign.arena.fighter.resources.practice_mode, "Mano a mano pode terminar em nocaute")
 	_campaign.arena.opponent.resources.take_raw_damage(1000.0)
 	_check(_campaign.get_node("%Result").visible, "Vitória no mano a mano mostra resultado")
-	_check(_campaign.progress.level() == 1 and _campaign.progress.next_encounter() == 0, "Treino não altera a campanha")
+	_check(_campaign.progress.level() == level and _campaign.progress.next_encounter() == next_encounter, "Treino não altera a campanha")
 	_press_button("%Continue")
 	_press_button("%CloseAcademy")
-	_check(_campaign.arena == prologue, "Retoma a mesma luta interrompida")
-	_check(prologue.opponent.position.is_equal_approx(position), "A luta pausada preserva a posição do rival")
-	_check(is_equal_approx(prologue.fighter.resources.current_health, health), "A luta pausada preserva a vida")
-	prologue.fighter.resources.take_raw_damage(1000.0)
-	_press_button("%Continue")
 
 func _test_fundamentals() -> void:
 	_press_button("%Practice")
@@ -203,13 +207,13 @@ func _test_fundamentals() -> void:
 	_check(lesson.opponent.resources.current_health == 1.0, "Alvo aguenta repetir o exercício")
 	await _approach_trainer(lesson)
 	var steps: Array[Array] = [
-		[&"attack", &""], [&"straight", &""], [&"hook", &""], [&"kick", &""],
+		[&"attack", &""], [&"straight", &""], [&"hook", &""],
 		[&"attack", &"crouch"],
 		[&"attack", &"jump"], [&"kick", &"jump"],
 	]
 	for index in steps.size():
 		var prompt := lesson.hud.get_node("ObjectiveLabel") as Label
-		_check(prompt.text.begins_with("%d/8" % (index + 1)), "Aula mostra o passo %d" % (index + 1))
+		_check(prompt.text.begins_with("%d/7" % (index + 1)), "Aula mostra o passo %d" % (index + 1))
 		await _approach_trainer(lesson)
 		await _strike(steps[index][0], steps[index][1])
 	var moves := lesson.fighter.character_data
@@ -217,7 +221,6 @@ func _test_fundamentals() -> void:
 		[moves.light_attack, "treinador_impacto_soco_chute.png", Vector2.ZERO],
 		[moves.straight_attack, "treinador_impacto_soco_chute.png", Vector2.ZERO],
 		[moves.hook_attack, "treinador_impacto_soco_chute.png", Vector2.ZERO],
-		[moves.heavy_attack, "treinador_impacto_soco_chute.png", Vector2(0, 627)],
 		[moves.crouch_light_attack, "treinador_impacto_baixo_aereo.png", Vector2.ZERO],
 		[moves.air_light_attack, "treinador_impacto_baixo_aereo.png", Vector2(0, 627)],
 		[moves.air_heavy_attack, "treinador_impacto_baixo_aereo.png", Vector2(0, 627)],
@@ -225,7 +228,7 @@ func _test_fundamentals() -> void:
 	for item in expected:
 		var move: FighterMoveData = item[0]
 		_check(impacts.get(move.move_id, []) == [item[1], item[2]], "%s usa a reação de impacto correta" % move.display_name)
-	_check((lesson.hud.get_node("ObjectiveLabel") as Label).text.begins_with("8/8"), "Aula chega ao exercício de defesa")
+	_check((lesson.hud.get_node("ObjectiveLabel") as Label).text.begins_with("7/7"), "Aula chega ao exercício de defesa")
 	Input.action_press(&"block")
 	await _frames(145)
 	Input.action_release(&"block")

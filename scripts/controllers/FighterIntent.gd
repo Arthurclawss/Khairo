@@ -16,6 +16,7 @@ var technique_pressed: bool = false
 var technique_slot: int = -1
 var dodge_pressed: bool = false
 var clinch_pressed: bool = false
+var special_pressed: bool = false
 
 func clear() -> void:
 	movement_axis = 0.0
@@ -30,3 +31,4 @@ func clear() -> void:
 	technique_slot = -1
 	dodge_pressed = false
 	clinch_pressed = false
+	special_pressed = false

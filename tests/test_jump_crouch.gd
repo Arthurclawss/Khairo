@@ -81,13 +81,13 @@ func _test_khairo_crouch_and_air_presentation() -> void:
 	_check(rig.sprite.visible and not skin.visible and not attack_sprite.visible, "Neutral shows Khairo's painted guard")
 
 	rig.present(0.0, FighterFSM.State.CROUCHING, Vector2.ZERO, 0.0, null)
-	_check(skin.visible and not rig.sprite.visible, "Crouch uses the painted mesh")
-	var crouch := skin.polygon
+	var expected_crouch := Rect2(rig.posture_attacks.regions[0])
+	_check(rig.sprite.visible and not skin.visible and rig.sprite.region_rect == expected_crouch, "Crouch uses the dedicated crouch sprite")
 	rig.present(0.0, FighterFSM.State.AIRBORNE, Vector2.ZERO, 0.0, null)
-	var apex := skin.polygon
-	_check(skin.visible and apex != crouch, "Jump and crouch use distinct shapes")
+	var apex_rect := rig.sprite.region_rect
+	_check(rig.sprite.visible and not skin.visible and apex_rect != expected_crouch, "Jump and crouch use distinct visuals")
 	rig.present(0.0, FighterFSM.State.AIRBORNE, Vector2(0.0, 720.0), 0.0, null)
-	_check(skin.polygon != apex, "Khairo extends toward the floor during descent")
+	_check(rig.sprite.region_rect != apex_rect or not is_zero_approx(rig.sprite.rotation), "Khairo extends toward the floor during descent")
 	rig.present(0.0, FighterFSM.State.LANDING, Vector2.ZERO, 0.0, null)
 	var compressed := skin.polygon
 	rig.present(0.0, FighterFSM.State.LANDING, Vector2.ZERO, 1.0, null)
@@ -102,6 +102,13 @@ func _test_khairo_crouch_and_air_presentation() -> void:
 			var frame := Rect2(rig.posture_attacks.regions[row * 3 + column])
 			_check(attack_sprite.visible and not skin.visible and not rig.sprite.visible and attack_sprite.region_rect == frame,
 				"%s selects frame %d" % [moves[row], column])
+
+	var kick := preload("res://data/moves/air_kick.tres")
+	rig.present(0.0, FighterFSM.State.ATTACK_ACTIVE, Vector2.ZERO, 0.5, kick)
+	_check(attack_sprite.region_rect.size.x * attack_sprite.scale.x < rig.standing_height * 0.93,
+		"Khairo's aerial kick uses a reduced contact scale")
+	_check((attack_sprite.offset.y + attack_sprite.region_rect.size.y) * attack_sprite.scale.y <= 0.01,
+		"Khairo's aerial contact stays above the foot origin")
 
 	rig.present(0.0, FighterFSM.State.NEUTRAL, Vector2.ZERO, 0.0, null)
 	_check(rig.sprite.visible and not skin.visible and not attack_sprite.visible, "Returning to neutral restores painted guard")

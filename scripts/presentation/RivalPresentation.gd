@@ -9,16 +9,21 @@ enum Pose { GUARD, ADVANCE, RETREAT, BLOCK, PUNCH, SIGNATURE, HIT, DOWN }
 @export var regions: Array[Rect2i]
 @export var anchors: PackedVector2Array
 @export var standing_height := 172.0
-@export var stride := 46.0
+@export_range(0.0, 0.05, 0.001) var walk_knee_flex := 0.0
+@export var walk_stride_per_leg := 0.0
+@export var walk_inward_stance := 0.0
+@export var walk_joint_x := Vector4(0.39, 0.60, 0.20, 0.78)
+@export var air_tuck := 1.0
+@export var air_lean := 1.0
 
 @onready var sprite: Sprite2D = $Sprite
 var _time := 0.0
 var _ko_time := 0.0
+var _crouch_blend := 0.0
 var _walk_skin := preload("res://scripts/presentation/FighterWalkSkin.gd").new()
 var _ratio := 1.0
 
 func _ready() -> void:
-	cycle_scale = 0.84
 	sprite.texture = sheet
 	sprite.centered = false
 	sprite.region_enabled = true
@@ -27,12 +32,13 @@ func _ready() -> void:
 	_last_walk_x = global_position.x
 	_walk_skin.name = "WalkingBody"
 	add_child(_walk_skin)
-	_walk_skin.bind(sheet, regions[Pose.GUARD], anchors[Pose.GUARD], _ratio)
+	_walk_skin.bind(sheet, regions[Pose.GUARD], anchors[Pose.GUARD], _ratio, walk_joint_x)
+	walk_cycle_local = _walk_skin.guard_leg_length() * walk_stride_per_leg
 	_draw_pose(Pose.GUARD, 0.0, 0.0, 1.0)
 
 func present(delta: float, state: FighterFSM.State, velocity: Vector2, progress: float, move: FighterMoveData) -> void:
 	_time += delta
-	update_step(delta, state, velocity.x, stride)
+	update_step(delta, state, velocity.x)
 	if _present_custom(state, progress, move):
 		sprite.hide()
 		_walk_skin.hide()
@@ -44,13 +50,19 @@ func present(delta: float, state: FighterFSM.State, velocity: Vector2, progress:
 	if posture_attacks != null and posture_attacks.present(sprite, state, progress, move, standing_height):
 		_walk_skin.hide()
 		return
+	if crouching and posture_attacks != null and posture_attacks.present_crouch(sprite, state == FighterFSM.State.CROUCH_BLOCKING, standing_height):
+		_walk_skin.hide()
+		return
+	if airborne and posture_attacks != null and posture_attacks.present_jump(sprite, velocity.y, air_tuck, air_lean, standing_height):
+		_walk_skin.hide()
+		return
 	_walk_skin.visible = walking or crouching or jump_prep or airborne
 	sprite.visible = not _walk_skin.visible
 	if _walk_skin.visible:
 		if walking:
-			_walk_skin.draw_step(self)
+			_walk_skin.draw_step(self, walk_knee_flex, walk_inward_stance)
 		elif airborne:
-			_walk_skin.draw_air(velocity.y)
+			_walk_skin.draw_air(velocity.y, air_tuck, air_lean)
 		elif jump_prep:
 			_walk_skin.draw_crouch(jump_compression(state, progress), false)
 		else:
@@ -84,16 +96,24 @@ func present(delta: float, state: FighterFSM.State, velocity: Vector2, progress:
 			pose = Pose.DOWN
 		FighterFSM.State.DEFEATED:
 			_ko_time += delta
-			if delta <= 0.0 or delta >= 0.08 or _ko_time >= 0.24:
+			if delta <= 0.0 or _ko_time >= 0.44:
 				pose = Pose.DOWN
-			elif _ko_time < 0.10:
+				var settle := clampf((_ko_time - 0.44) / 0.12, 0.0, 1.0)
+				sprite.position.y = -3.0 * sin(settle * PI) if _ko_time >= 0.44 and delta > 0.0 else 0.0
+			elif _ko_time < 0.14:
+				var p1 := _ko_time / 0.14
+				var ease_p1 := 1.0 - (1.0 - p1) * (1.0 - p1)
 				pose = Pose.HIT
-				lean = -0.18 * (_ko_time / 0.10)
+				lean = -0.26 * ease_p1
+				shift = -6.0 * ease_p1
+				sprite.position.y = 0.0
 			else:
-				var fall := (_ko_time - 0.10) / 0.14
+				var fall := (_ko_time - 0.14) / 0.30
+				var ease_fall := fall * fall
 				pose = Pose.HIT
-				lean = lerpf(-0.18, -1.05, fall)
-				shift = lerpf(0.0, -14.0, fall)
+				lean = lerpf(-0.26, -1.35, ease_fall)
+				shift = lerpf(-6.0, -22.0, fall)
+				sprite.position.y = 0.0
 		FighterFSM.State.JUMP_SQUAT, FighterFSM.State.LANDING:
 			pose = Pose.BLOCK
 		FighterFSM.State.AIRBORNE:

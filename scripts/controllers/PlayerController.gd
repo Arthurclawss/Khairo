@@ -12,21 +12,38 @@ extends FighterController
 	&"technique_1", &"technique_2", &"technique_3",
 ]
 
+var _require_jump_release: bool = false
+var _jump_lockout_remaining: float = 0.0
+var _owner_fighter: CharacterBody2D
+
+func setup(fighter: CharacterBody2D) -> void:
+	super.setup(fighter)
+	_owner_fighter = fighter
+	_jump_lockout_remaining = 0.22
+	if InputMap.has_action(jump_action) and (Input.is_action_pressed(jump_action) or Input.is_action_just_pressed(jump_action)):
+		_require_jump_release = true
+
 func sample(_delta: float, intent: FighterIntent) -> void:
 	intent.clear()
 	intent.movement_axis = Input.get_axis(move_left_action, move_right_action)
-	intent.jump_pressed = Input.is_action_just_pressed(jump_action)
+	if _jump_lockout_remaining > 0.0:
+		_jump_lockout_remaining = maxf(0.0, _jump_lockout_remaining - _delta)
+	if _require_jump_release:
+		if not Input.is_action_pressed(jump_action):
+			_require_jump_release = false
+		intent.jump_pressed = false
+	elif _jump_lockout_remaining > 0.0:
+		intent.jump_pressed = false
+	else:
+		intent.jump_pressed = Input.is_action_just_pressed(jump_action)
 	intent.clinch_pressed = Input.is_action_just_pressed(&"clinch")
 	intent.crouch_held = Input.is_action_pressed(crouch_action)
 	intent.light_pressed = Input.is_action_just_pressed(light_attack_action)
 	intent.straight_pressed = Input.is_action_just_pressed(&"straight")
 	intent.hook_pressed = Input.is_action_just_pressed(&"hook")
-	intent.heavy_pressed = Input.is_action_just_pressed(heavy_attack_action)
+	intent.heavy_pressed = Input.is_action_just_pressed(heavy_attack_action) and _owner_fighter != null and not _owner_fighter.is_grounded()
 	intent.guard_held = Input.is_action_pressed(block_action)
-	var fighter := controlled_fighter as FighterBase
-	if fighter.technique_loadout.size() > 3 and Input.is_action_just_pressed(&"technique_page"):
-		fighter.technique_page = (fighter.technique_page + 1) % ceili(fighter.technique_loadout.size() / 3.0)
 	for slot in technique_actions.size():
 		if Input.is_action_just_pressed(technique_actions[slot]):
-			intent.technique_slot = fighter.technique_page * 3 + slot
+			intent.technique_slot = slot
 			break

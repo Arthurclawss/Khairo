@@ -60,6 +60,7 @@ var _suspended_process_mode: ProcessMode
 @onready var _commands_overlay: ColorRect = %CommandsOverlay
 @onready var _hero_player_portrait: TextureRect = %HeroPlayerPortrait
 @onready var _hero_rival_portrait: TextureRect = %HeroRivalPortrait
+@onready var _winner_label: Label = %Winner
 var _cutscene_callback: Callable
 var _audio: Node
 
@@ -76,6 +77,12 @@ func _ready() -> void:
 		music_picker.add_item(_audio.track_label(i), i)
 	music_picker.select(0)
 	music_picker.item_selected.connect(func(idx: int) -> void: _audio.select_music(idx))
+	var music_vol := %MusicVolumeSlider as HSlider
+	music_vol.value = AudioManagerScript.music_volume
+	music_vol.value_changed.connect(func(v: float) -> void: _audio.set_music_volume(v))
+	var sfx_vol := %SfxVolumeSlider as HSlider
+	sfx_vol.value = AudioManagerScript.sfx_volume
+	sfx_vol.value_changed.connect(func(v: float) -> void: _audio.set_sfx_volume(v))
 	_cutscene.finished.connect(_on_cutscene_finished)
 	%CommandsBtn.pressed.connect(_toggle_commands_overlay)
 	%CloseCommandsOverlay.pressed.connect(_close_commands_overlay)
@@ -94,7 +101,19 @@ func _ready() -> void:
 	%StartLesson.pressed.connect(_start_lesson)
 	%Sparring.pressed.connect(_start_training.bind(false, null))
 	%CloseAcademy.pressed.connect(_close_academy)
-	_arena_academy.pressed.connect(_visit_academy)
+	_arena_academy.pressed.connect(_toggle_pause_menu)
+	%PauseResume.pressed.connect(_close_pause_menu)
+	%PauseRestart.pressed.connect(_pause_restart)
+	%PauseCommands.pressed.connect(_toggle_commands_overlay)
+	%PauseExit.pressed.connect(_pause_exit)
+	(%PauseMusicSlider as HSlider).value_changed.connect(func(v: float) -> void:
+		_audio.set_music_volume(v)
+		(%MusicVolumeSlider as HSlider).value = v
+	)
+	(%PauseSfxSlider as HSlider).value_changed.connect(func(v: float) -> void:
+		_audio.set_sfx_volume(v)
+		(%SfxVolumeSlider as HSlider).value = v
+	)
 	_retry_button.pressed.connect(_retry_bout)
 	_continue_button.pressed.connect(_return_to_preparation)
 	_train_health.pressed.connect(_train.bind(&"health"))
@@ -130,6 +149,10 @@ func _input(event: InputEvent) -> void:
 				return
 			_show_preparation()
 			%FreeMatch.grab_focus()
+			get_viewport().set_input_as_handled()
+			return
+		if arena != null and not _result.visible:
+			_toggle_pause_menu()
 			get_viewport().set_input_as_handled()
 			return
 		_visit_academy()
@@ -193,8 +216,17 @@ func _rebuild_story_track(next: int) -> void:
 			status_text = "DISPONÍVEL"
 			border = Color(0.95, 0.72, 0.34, 0.95)
 			text_color = Color(0.99, 0.86, 0.58)
-		var card := PanelContainer.new()
+		var card := Button.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.focus_mode = Control.FOCUS_NONE
+		card.disabled = not (cleared or available)
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if (cleared or available) else Control.CURSOR_ARROW
+		card.text = "%d. %s\n%s" % [i + 1, encounter.title, "CONCLUÍDA · Rejogar" if cleared else status_text]
+		card.add_theme_font_size_override("font_size", 12)
+		card.add_theme_color_override("font_color", text_color)
+		card.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.82))
+		card.add_theme_color_override("font_disabled_color", text_color)
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(0.08, 0.09, 0.12, 0.85)
 		style.border_color = border
@@ -204,12 +236,15 @@ func _rebuild_story_track(next: int) -> void:
 		style.content_margin_right = 8
 		style.content_margin_top = 4
 		style.content_margin_bottom = 4
-		card.add_theme_stylebox_override("panel", style)
-		var lbl := Label.new()
-		lbl.text = "%d. %s\n%s" % [i + 1, encounter.title, status_text]
-		lbl.add_theme_font_size_override("font_size", 12)
-		lbl.modulate = text_color
-		card.add_child(lbl)
+		var hover_style := style.duplicate() as StyleBoxFlat
+		hover_style.bg_color = Color(0.14, 0.16, 0.22, 0.95)
+		hover_style.border_color = Color(0.98, 0.82, 0.42, 0.95)
+		card.add_theme_stylebox_override("normal", style)
+		card.add_theme_stylebox_override("hover", hover_style)
+		card.add_theme_stylebox_override("pressed", hover_style)
+		card.add_theme_stylebox_override("disabled", style)
+		if cleared or available:
+			card.pressed.connect(_play_stage.bind(i))
 		_story_track.add_child(card)
 
 func _confirm_reset_progress() -> void:
@@ -228,6 +263,8 @@ func _rebuild_loadout() -> void:
 	_train_move.clear()
 	for slot in progress.slot_count():
 		var choices := OptionButton.new()
+		choices.clip_text = true
+		choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		choices.add_item("%d  ·  Vazio" % (slot + 1))
 		choices.set_item_metadata(0, "")
 		for move in known:
@@ -271,7 +308,14 @@ func _train(kind: StringName) -> void:
 func _start_encounter() -> void:
 	var next := progress.next_encounter()
 	var idx := next if next >= 0 else data.encounters.size() - 1
+	_play_stage(idx)
+
+func _play_stage(idx: int) -> void:
+	if idx < 0 or idx >= data.encounters.size():
+		return
 	var encounter := data.encounters[idx]
+	if _audio != null:
+		_audio.play_stage_ambience(encounter.encounter_id)
 	if cutscenes_enabled:
 		var lines: Array[Dictionary] = CampaignCutscenesScript.pre_fight_lines(encounter, data.player)
 		if not lines.is_empty():
@@ -338,8 +382,55 @@ func _enter_arena(title: String) -> void:
 	_academy.hide()
 	_free_match_panel.hide()
 	_result.hide()
-	_arena_academy.text = "Voltar à academia [Esc]" if _with_trainer else "Academia [Esc]"
+	%PauseMenu.hide()
+	var hud_cmds := arena.hud.get_node_or_null("CommandsButton") as Control
+	if hud_cmds != null:
+		hud_cmds.hide()
+	_arena_academy.text = "Configurações [Esc]"
 	_arena_academy.show()
+
+func _toggle_pause_menu() -> void:
+	if arena == null or _result.visible:
+		return
+	if (%PauseMenu as Control).visible:
+		_close_pause_menu()
+	else:
+		_open_pause_menu()
+
+func _open_pause_menu() -> void:
+	if arena == null:
+		return
+	get_tree().paused = true
+	(%PauseRestart as Button).visible = not _with_trainer
+	(%PauseMusicSlider as HSlider).value = AudioManagerScript.music_volume
+	(%PauseSfxSlider as HSlider).value = AudioManagerScript.sfx_volume
+	(%PauseMenu as Control).show()
+	(%PauseResume as Button).grab_focus()
+
+func _close_pause_menu() -> void:
+	(%PauseMenu as Control).hide()
+	if get_tree() != null:
+		get_tree().paused = false
+
+func _pause_restart() -> void:
+	_close_pause_menu()
+	_retry_bout()
+
+func _pause_exit() -> void:
+	_close_pause_menu()
+	_clear_arena()
+	_reset_engine_state()
+	if _audio != null:
+		_audio.stop_ambience()
+	var was_trainer := _with_trainer
+	_with_trainer = false
+	_is_free_match = false
+	_active_index = -1
+	if was_trainer:
+		_show_academy()
+	else:
+		_show_preparation()
+		_start_button.grab_focus()
 
 func _visit_academy() -> void:
 	if _result.visible:
@@ -374,7 +465,7 @@ func _show_academy() -> void:
 		var verb := "Praticar" if move in known else "Aprender"
 		_lesson_picker.add_item("%s · %s" % [verb, move.display_name])
 		_lesson_picker.set_item_metadata(_lesson_picker.item_count - 1, move)
-	_lesson_picker.add_item("Clinch · Agarrar, usar a joelhada e escapar")
+	_lesson_picker.add_item("Clinch · Agarrar e disputar a joelhada")
 	_lesson_picker.set_item_metadata(_lesson_picker.item_count - 1, FighterBase.CLINCH_ENTRY)
 	_lesson_picker.select(0)
 	%CloseAcademy.text = "Retomar luta" if _suspended_bout != null else "Voltar à preparação"
@@ -452,6 +543,14 @@ func _show_free_match() -> void:
 				_stage_picker.add_item(encounter.title)
 				_stage_picker.set_item_metadata(_stage_picker.item_count - 1, encounter.backdrop)
 		_stage_picker.select(0)
+	var free_music := %FreeMusicPicker as OptionButton
+	if free_music != null and free_music.item_count == 0 and _audio != null:
+		free_music.add_item("Padrão do cenário")
+		free_music.set_item_metadata(0, -1)
+		for i in _audio.track_count():
+			free_music.add_item(_audio.track_label(i))
+			free_music.set_item_metadata(free_music.item_count - 1, i)
+		free_music.select(0)
 	_refresh_free_match_cards()
 	_refresh_free_match_backdrop()
 	_free_match_panel.show()
@@ -588,18 +687,31 @@ func _start_free_match() -> void:
 		r_data.ai_profile = balanced_ai
 	arena.configure_match(p_data, r_data, p_loadout, _scale_for_character(r_data), _scale_for_character(p_data))
 	if _audio != null:
-		_audio.play_stage_ambience_by_index(_stage_picker.selected)
+		var free_music := %FreeMusicPicker as OptionButton
+		var music_idx: int = int(free_music.get_selected_metadata()) if (free_music != null and free_music.selected >= 0) else -1
+		if music_idx >= 0:
+			_audio.play_free_match_track(music_idx)
+		else:
+			_audio.play_stage_ambience_by_index(_stage_picker.selected)
 	_enter_arena("Luta livre · %s vs %s" % [p_data.display_name, r_data.display_name])
 
 func _on_lesson_completed(technique: FighterMoveData) -> void:
 	arena.hud.show_result("AULA CONCLUÍDA")
 	var message := "Fundamentos concluídos" if technique == null else "%s praticado" % technique.display_name
-	if technique != null and progress.learn_technique(String(technique.move_id)):
+	var unlocked_side_kick := progress.complete_first_training()
+	var learned := technique != null and progress.learn_technique(String(technique.move_id))
+	if unlocked_side_kick or learned:
 		_save()
-		message = "Técnica aprendida · %s" % technique.display_name
+		if learned:
+			message = "Técnica aprendida · %s" % technique.display_name
+		if unlocked_side_kick:
+			message += "\nChute Lateral liberado · Novo golpe especial!"
 	_show_result(message, "Voltar à academia")
 
 func _on_bout_finished(winner: FighterBase) -> void:
+	if _winner_label != null and winner != null and winner.character_data != null:
+		_winner_label.text = "%s VENCEU" % winner.character_data.display_name.to_upper()
+		_winner_label.show()
 	if _with_trainer:
 		var message := ""
 		if winner == arena.fighter and not arena.fighter.resources.practice_mode and not progress.trainer_defeated and data.trainer.signature_move != null:
@@ -611,7 +723,7 @@ func _on_bout_finished(winner: FighterBase) -> void:
 		_show_result(message, "Voltar à academia")
 		return
 	if _is_free_match:
-		_show_result("Vencedor: %s" % winner.character_data.display_name, "Voltar à preparação")
+		_show_result("", "Voltar à preparação")
 		return
 	var won := winner == arena.fighter
 	_last_bout_won = won
@@ -646,6 +758,8 @@ func _on_bout_finished(winner: FighterBase) -> void:
 func _show_result(message: String, next_label: String) -> void:
 	arena.fighter.input_enabled = false
 	arena.opponent.input_enabled = false
+	if arena.hud != null and arena.hud.result_label != null:
+		arena.hud.result_label.hide()
 	_arena_academy.hide()
 	_reward_label.text = message
 	_reward_label.visible = not _reward_label.text.is_empty()
@@ -687,9 +801,9 @@ func _reset_engine_state() -> void:
 func _return_to_preparation() -> void:
 	_clear_arena()
 	_reset_engine_state()
-	if _audio != null:
-		_audio.stop_ambience()
 	if _with_trainer:
+		if _audio != null:
+			_audio.stop_ambience()
 		_with_trainer = false
 		_show_academy()
 	else:
@@ -703,10 +817,14 @@ func _return_to_preparation() -> void:
 			var post_lines: Array[Dictionary] = CampaignCutscenesScript.post_fight_lines(encounter, won, data.player)
 			if not post_lines.is_empty():
 				_play_cutscene(encounter.title, encounter.backdrop, post_lines, func() -> void:
+					if _audio != null:
+						_audio.stop_ambience()
 					_show_preparation()
 					_start_button.grab_focus()
 				)
 				return
+		if _audio != null:
+			_audio.stop_ambience()
 		_show_preparation()
 		_start_button.grab_focus()
 

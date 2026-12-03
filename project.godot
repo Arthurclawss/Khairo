@@ -20,9 +20,9 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [input]
 
-technique_page={
+special_attack={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"physical_keycode":81)]
+"events": [Object(InputEventKey,"physical_keycode":82)]
 }
 
 hook={

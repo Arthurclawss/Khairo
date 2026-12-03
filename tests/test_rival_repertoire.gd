@@ -26,9 +26,9 @@ func _run() -> void:
 		_check(poses.size() == FAMILIES.size(), id + " tem dez silhuetas de contato")
 		var skin := rig.get_node("WalkingBody") as Polygon2D
 		rig.present(0.0, FighterFSM.State.AIRBORNE, Vector2(0.0, 0.0), 0.0, null)
-		var apex := skin.polygon
+		var apex_rect := sprite.region_rect
 		rig.present(0.0, FighterFSM.State.AIRBORNE, Vector2(0.0, 720.0), 0.0, null)
-		_check(skin.visible and apex != skin.polygon, id + " estende as pernas antes do pouso")
+		_check(sprite.visible and not skin.visible and (apex_rect != sprite.region_rect or not is_zero_approx(sprite.rotation)), id + " estende as pernas antes do pouso")
 		for row in 3:
 			var move: FighterMoveData = [data.crouch_light_attack, data.air_heavy_attack, data.air_light_attack][row]
 			for column in 3:
@@ -38,21 +38,12 @@ func _run() -> void:
 				_check(sprite.visible and not skin.visible and sprite.region_rect == frame,
 					"%s / %s quadro %d" % [id, move.display_name, column])
 
-		for move in CombatArena.MUAY_THAI_MOVES:
+		for move in data.rival_techniques:
 			_check(arena.fighter.technique_loadout.has(move) and arena.opponent.technique_loadout.has(move), id + " / " + move.display_name)
 		var ai := arena.opponent.controller as AIFighterController
 		ai._observed = ai._target_state(arena.fighter)
 		ai._observed[0] = 5.0
-		_check(ai._legal_actions(true).has(AIFighterController.Action.TECHNIQUE_1 + arena.opponent.technique_loadout.size() - 1), id + " IA acessa a última página")
 		_check(ai._legal_actions().size() <= AIFighterController.Action.size(), id + " contrato da política")
-		await physics_frame
-		Input.action_press("technique_page")
-		Input.action_press("technique_2")
-		await physics_frame
-		await physics_frame
-		_check(arena.fighter.technique_page == 1 and arena.fighter.combat.current_move == arena.fighter.get_technique(4), id + " Q + 2 executa a quinta técnica")
-		Input.action_release("technique_page")
-		Input.action_release("technique_2")
 		arena.free()
 		await physics_frame
 	print("[RIVAIS] Seis lutadores verificados, %d falhas" % failures)

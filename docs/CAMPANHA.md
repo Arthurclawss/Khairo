@@ -12,7 +12,7 @@ Use **Visitar treinador** na preparação ou **Esc** durante uma luta. A academi
 
 - **Fundamentos de combate** tem oito exercícios. Khairo começa com o jab em **Z**, o direto em **V** e o cruzado de curta distância em **B**. Os três socos têm botões na arena. A aula também ensina o chute em pé, o soco agachado, o chute e o soco aéreos e a defesa. A vitória contra Varkai abre a aula do **Cruzado Curto**, uma versão mais forte que pode ser equipada em um espaço de técnica.
 - **Aula de técnica** equipa o golpe na tecla **1** durante a sessão. Acerte duas vezes para aprender. Nas aulas de avanço e retirada, complete dois deslocamentos em espaço livre.
-- **Clinch** ensina a agarrar de perto com **H**, usar a joelhada com **Z** e escapar com **H** quando o treinador agarra Khairo. Durante um clinch, a tecla da Joelhada ao Tronco equipada substitui a joelhada comum.
+- **Clinch** ensina a agarrar de perto com **H** e a pressionar **H** repetidamente para vencer a disputa, tanto iniciando quanto sendo agarrado. O jogador pode selecionar uma joelhada equipada durante a disputa para usá-la se vencer e tiver estamina.
 - **Mano a mano** é um duelo normal contra o Treinador com o repertório equipado. O resultado da luta livre não muda o progresso da campanha.
 
 No mano a mano, o Treinador pode dar um passo para trás e esquivar quando percebe a preparação de um ataque. A esquiva consome estamina e tem uma janela breve que evita dano. A recuperação fica aberta a uma punição. Quando recebe um golpe, ele usa quadros de impacto e recuperação próprios para soco, chute, ataque baixo e ataque aéreo.
@@ -33,7 +33,7 @@ A vitória sobre Zairen na semifinal libera Resposta na Brecha para os slots. A 
 
 O Teep de Contenção empurra no acerto. A Circular ao Corpo gasta quatro pontos extras da estamina de quem bloqueia. A Joelhada ao Tronco tira oito de estamina em acerto limpo. Cada soco da Sequência de Pressão tem sua própria janela de defesa. A Joelhada de Entrada e o Direto de Interceptação deslocam Khairo durante a preparação. O avanço e a retirada respeitam as cordas e deixam o lutador exposto a interrupções.
 
-O clinch custa 15 de estamina e dura até um segundo. A joelhada básica custa 10 e causa 8 de dano. Escapar custa 10 e tem prioridade sobre o impacto no mesmo instante. Após a separação, os lutadores têm um segundo antes de outra tentativa. Levantar a guarda no instante certo para um parry neutraliza o ataque e deixa o atacante vulnerável por 0,35 s.
+Iniciar o clinch custa 15 de estamina. A disputa dura 2,5 segundos. Quem apertar H mais vezes aplica uma joelhada. Em caso de empate, os lutadores se separam sem dano. A joelhada básica causa 8 de dano. Após a separação, há um segundo de intervalo antes de outra tentativa. Levantar a guarda no instante certo neutraliza a entrada com um parry.
 
 <details>
 <summary>60 quadros de combate em oito atlas · arquivos e prompts do ImageGen integrado</summary>

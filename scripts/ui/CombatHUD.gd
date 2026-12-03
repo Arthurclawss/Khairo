@@ -25,6 +25,7 @@ var _campaign_fighter: FighterBase
 var _clinch_fighter: FighterBase
 var _showing_clinch: bool = false
 var _encounter_title: String
+var _lesson_prompt: String
 var _commands_open: bool = false
 
 const _COMBAT_ACTIONS := [
@@ -136,7 +137,7 @@ func set_fighters(player_name: String, rival_name: String) -> void:
 func set_clinch_fighter(fighter: FighterBase) -> void:
 	_clinch_fighter = fighter
 	if fighter.character_data.full_muay_thai:
-		kick_button.text = fighter.character_data.heavy_attack.display_name + " [C]"
+		kick_button.text = "Chute Aéreo [C]"
 
 func show_encounter(title: String, fighter: FighterBase) -> void:
 	_encounter_title = title
@@ -146,7 +147,7 @@ func show_encounter(title: String, fighter: FighterBase) -> void:
 
 func show_lesson(prompt: String) -> void:
 	_campaign_fighter = null
-	_clinch_fighter = null
+	_lesson_prompt = prompt
 	$ObjectiveLabel.text = prompt
 
 func _update_techniques() -> void:
@@ -154,25 +155,20 @@ func _update_techniques() -> void:
 	_refresh_skill_slots(active_fighter)
 	if active_fighter != null and active_fighter.fsm.in_clinch() and active_fighter.clinch != null:
 		_showing_clinch = true
-		var my_score := active_fighter.clinch.clinch_score(active_fighter)
-		var opp := active_fighter.opponent
-		var opp_score := active_fighter.clinch.clinch_score(opp) if opp != null else 0.0
-		var adv := "Equilibrado"
-		if my_score > opp_score + 0.4:
-			adv = "Vantagem sua"
-		elif opp_score > my_score + 0.4:
-			adv = "Rival dominando"
-		$ObjectiveLabel.text = "CLINCH! Aperte H rápido!  ·  Pressão: %.1f x %.1f (%s)  ·  %.1fs" % [
-			my_score,
-			opp_score,
-			adv,
-			active_fighter.clinch.time_remaining(),
-		]
+		var pair := active_fighter.clinch
+		if pair.knee_attacker != null:
+			$ObjectiveLabel.text = "Clinch vencido · Joelhada!" if pair.knee_attacker == active_fighter else "Rival venceu o clinch · Joelhada!"
+		else:
+			$ObjectiveLabel.text = "CLINCH · Aperte H repetidamente · %d x %d · %.1fs" % [
+				pair.presses_for(active_fighter),
+				pair.presses_for(active_fighter.opponent),
+				pair.time_remaining(),
+			]
 		return
 	if _campaign_fighter == null:
 		if _showing_clinch:
 			_showing_clinch = false
-			$ObjectiveLabel.text = ""
+			$ObjectiveLabel.text = _lesson_prompt
 		return
 	_showing_clinch = false
 	$ObjectiveLabel.text = _encounter_title

@@ -30,37 +30,12 @@
 [ext_resource type="Resource" path="res://data/moves/joelhada_de_entrada.tres" id="joelhada_de_entrada"]
 [ext_resource type="Resource" path="res://data/moves/joelhada_ao_tronco.tres" id="joelhada_ao_tronco"]
 
-[ext_resource type="Texture2D" path="res://art/rivals/fases.png" id="stages"]
-
-[sub_resource type="AtlasTexture" id="stage_prologo"]
-atlas = ExtResource("stages")
-region = Rect2(1, 45, 624, 351)
-filter_clip = true
-
-[sub_resource type="AtlasTexture" id="stage_primeiro_duelo"]
-atlas = ExtResource("stages")
-region = Rect2(628, 45, 624, 351)
-filter_clip = true
-
-[sub_resource type="AtlasTexture" id="stage_segundo_duelo"]
-atlas = ExtResource("stages")
-region = Rect2(1, 463, 624, 351)
-filter_clip = true
-
-[sub_resource type="AtlasTexture" id="stage_semifinal"]
-atlas = ExtResource("stages")
-region = Rect2(628, 463, 624, 351)
-filter_clip = true
-
-[sub_resource type="AtlasTexture" id="stage_final"]
-atlas = ExtResource("stages")
-region = Rect2(1, 881, 624, 351)
-filter_clip = true
-
-[sub_resource type="AtlasTexture" id="stage_revanche"]
-atlas = ExtResource("stages")
-region = Rect2(628, 881, 624, 351)
-filter_clip = true
+[ext_resource type="Texture2D" path="res://art/stages/stage1_prologo.jpg" id="stage_1"]
+[ext_resource type="Texture2D" path="res://art/stages/stage2_primeiro_duelo.jpg" id="stage_2"]
+[ext_resource type="Texture2D" path="res://art/stages/stage3_segundo_duelo.jpg" id="stage_3"]
+[ext_resource type="Texture2D" path="res://art/stages/stage4_semifinal.jpg" id="stage_4"]
+[ext_resource type="Texture2D" path="res://art/stages/stage5_final.jpg" id="stage_5"]
+[ext_resource type="Texture2D" path="res://art/stages/stage6_revanche.jpg" id="stage_6"]
 
 [sub_resource type="Resource" id="TutorialProfile"]
 script = ExtResource("ai")
@@ -79,7 +54,7 @@ encounter_id = &"prologo"
 extra_lessons = Array[ExtResource("move")]([ExtResource("retirada_curta"), ExtResource("direto_de_interceptacao")])
 title = "Prólogo · Academia dos irmãos"
 introduction = "Názuri termina de enfaixar as mãos do irmão. «De novo, Khairo.» Ele abre a guarda por um instante, esperando que Khairo reconheça a abertura."
-backdrop = SubResource("stage_prologo")
+backdrop = ExtResource("stage_1")
 rival = ExtResource("nazuri")
 allow_defeat = true
 ai_override = SubResource("TutorialProfile")
@@ -90,7 +65,7 @@ encounter_id = &"primeiro_duelo"
 extra_lessons = Array[ExtResource("move")]([ExtResource("avanco_de_pressao"), ExtResource("sequencia_de_pressao")])
 title = "Primeiro duelo · Ringue da feira"
 introduction = "Varkai sorri. Reconhece na guarda de Khairo o jeito de Názuri fechar os cotovelos. O gongo toca e ele encurta a distância."
-backdrop = SubResource("stage_primeiro_duelo")
+backdrop = ExtResource("stage_2")
 rival = ExtResource("varkai")
 grants_level = true
 reward = ExtResource("cruzado_curto")
@@ -101,7 +76,7 @@ encounter_id = &"segundo_duelo"
 extra_lessons = Array[ExtResource("move")]([ExtResource("circular_ao_corpo")])
 title = "Segundo duelo · Pavilhão do cais"
 introduction = "Tazume guarda o caderno junto às cordas. «Vamos ver se essa guarda funciona de longe.»"
-backdrop = SubResource("stage_segundo_duelo")
+backdrop = ExtResource("stage_3")
 rival = ExtResource("tazume")
 grants_level = true
 reward = ExtResource("chute_de_interceptacao")
@@ -110,9 +85,9 @@ reward = ExtResource("chute_de_interceptacao")
 script = ExtResource("encounter")
 encounter_id = &"semifinal"
 extra_lessons = Array[ExtResource("move")]([ExtResource("cotovelada_horizontal"), ExtResource("cotovelada_ascendente")])
-title = "Semifinal · Arena Neon"
-introduction = "Zairen cumprimenta Khairo no centro do ringue. Enquanto o locutor provoca os irmãos pelo microfone, ele baixa a voz: «Seu irmão pode esperar. Presta atenção na minha mão da frente.»"
-backdrop = SubResource("stage_semifinal")
+title = "Semifinal · Templo da Chuva"
+introduction = "A chuva fina cai sobre o pátio antigo iluminado por tochas. Zairen toca as luvas nas de Khairo e crava o olhar: «Aqui não há desculpas — só quem mantém a guarda firme até o fim.»"
+backdrop = ExtResource("stage_4")
 rival = ExtResource("zairen")
 grants_level = true
 reward = ExtResource("cotovelo_de_entrada")
@@ -123,7 +98,7 @@ encounter_id = &"final"
 extra_lessons = Array[ExtResource("move")]([ExtResource("joelhada_de_entrada"), ExtResource("joelhada_ao_tronco")])
 title = "Final · Estádio Dourado"
 introduction = "Odrak ouve o locutor lembrar sua última derrota. Encosta as luvas nas de Khairo e toma o centro do ringue."
-backdrop = SubResource("stage_final")
+backdrop = ExtResource("stage_5")
 rival = ExtResource("odrak")
 grants_level = true
 reward = ExtResource("joelhada_de_pressao")
@@ -133,7 +108,7 @@ script = ExtResource("encounter")
 encounter_id = &"revanche"
 title = "Revanche · Academia ao anoitecer"
 introduction = "O público foi embora. Názuri fica para guardar o equipamento. Khairo joga um par de luvas para o irmão: «De novo?» Názuri sorri e sobe no ringue."
-backdrop = SubResource("stage_revanche")
+backdrop = ExtResource("stage_6")
 rival = ExtResource("nazuri")
 
 [resource]

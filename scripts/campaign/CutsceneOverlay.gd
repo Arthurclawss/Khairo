@@ -167,6 +167,7 @@ func advance() -> void:
 		return
 	_index += 1
 	if _index >= _lines.size():
+		_release_cutscene_inputs()
 		hide()
 		finished.emit()
 		return
@@ -176,8 +177,14 @@ func skip() -> void:
 	if not visible:
 		return
 	_typing = false
+	_release_cutscene_inputs()
 	hide()
 	finished.emit()
+
+func _release_cutscene_inputs() -> void:
+	for action in [&"jump", &"ui_accept", &"ui_cancel"]:
+		if InputMap.has_action(action):
+			Input.action_release(action)
 
 func current_speaker_name() -> String:
 	return _speaker_label.text

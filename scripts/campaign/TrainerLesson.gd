@@ -25,8 +25,8 @@ func start(arena: CombatArena, technique: FighterMoveData) -> void:
 	arena.opponent.resources.practice_mode = true
 	arena.impact_resolver.hit_connected.connect(_check_impact)
 	if technique == FighterBase.CLINCH_ENTRY:
-		_steps.append({"id": "knee", "prompt": "Encoste no treinador, aperte H para agarrar e continue apertando H para vencer a pressão!", "hits": 1})
-		_steps.append({"id": "escape", "prompt": "Espere o treinador agarrar você. Aperte H rápido para vencer a pressão e escapar!", "hits": 1})
+		_steps.append({"id": "start_clinch", "prompt": "Aproxime-se, agarre com H e aperte H mais vezes que o treinador antes de acabar o tempo.", "hits": 1})
+		_steps.append({"id": "reverse_clinch", "prompt": "Espere o treinador agarrar você e vença no H para aplicar a joelhada.", "hits": 1})
 		arena.clinch.ended.connect(_check_clinch)
 	elif technique != null and technique.action_kind == FighterMoveData.ActionKind.FOOTWORK:
 		var verb := "Recue" if technique.step_distance < 0.0 else "Avance"
@@ -40,7 +40,6 @@ func start(arena: CombatArena, technique: FighterMoveData) -> void:
 		_add_move(player.light_attack, "Jab  ·  Chegue perto e pressione Z para usar a mão da frente")
 		_add_move(player.straight_attack, "Direto  ·  Pressione V para usar a mão de trás")
 		_add_move(player.hook_attack, "Cruzado  ·  Aproxime-se do treinador e pressione B")
-		_add_move(player.heavy_attack, "Chute em pé  ·  Pressione C")
 		_add_move(player.crouch_light_attack, "Soco agachado  ·  Segure ↓ e pressione Z")
 		_add_move(player.air_light_attack, "Soco aéreo  ·  Pressione ↑ e, assim que saltar, pressione Z")
 		_add_move(player.air_heavy_attack, "Chute aéreo  ·  Pressione ↑ e, assim que saltar, pressione C")
@@ -54,11 +53,11 @@ func _add_move(move: FighterMoveData, prompt: String) -> void:
 func _physics_process(delta: float) -> void:
 	if _steps.is_empty() or _step >= _steps.size():
 		return
-	if _steps[_step]["id"] == "escape":
+	if _steps[_step]["id"] == "reverse_clinch":
 		var pair := _arena.clinch
 		var coach := _arena.opponent
-		if pair.holder == coach and pair.elapsed >= 1.5 and pair.captive_presses == 0:
-			pair.request_knee(FighterClinch.BASIC_KNEE)
+		if pair.holder == coach and pair.elapsed >= 1.0 and pair.holder_presses == 0:
+			pair.register_press(coach)
 		elif pair.can_attempt() and coach.fsm.current_state == FighterFSM.State.NEUTRAL:
 			if pair.can_grab(coach, _arena.fighter):
 				_coach.set_external_action(AIFighterController.Action.WAIT)
@@ -98,10 +97,11 @@ func _check_impact(attacker: FighterBase, defender: FighterBase, result: StringN
 			return
 	_record_success()
 
-func _check_clinch(reason: StringName, holder: FighterBase) -> void:
-	if _step >= _steps.size() or String(reason) != _steps[_step]["id"]:
+func _check_clinch(reason: StringName, starter: FighterBase, winner: FighterBase) -> void:
+	if _step >= _steps.size() or reason != &"knee" or winner != _arena.fighter:
 		return
-	if (reason == &"escape" and holder == _arena.opponent) or (reason == &"knee" and holder == _arena.fighter):
+	var exercise := "start_clinch" if starter == _arena.fighter else "reverse_clinch"
+	if _steps[_step]["id"] == exercise:
 		_record_success()
 
 func _track_step(move: FighterMoveData) -> void:

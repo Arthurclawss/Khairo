@@ -5,6 +5,7 @@ var arena: CombatArena
 var player: FighterBase
 var rival: FighterBase
 var hits: Array[StringName] = []
+var victim_stamina: Array[float] = []
 var failures := 0
 var checks := 0
 
@@ -36,8 +37,12 @@ func scene(distance := 67.0) -> void:
 	player = arena.fighter
 	rival = arena.opponent
 	(rival.controller as AIFighterController).set_external_action(AIFighterController.Action.WAIT)
-	arena.impact_resolver.hit_connected.connect(func(_a: FighterBase, _b: FighterBase, result: StringName) -> void: hits.append(result))
+	arena.impact_resolver.hit_connected.connect(func(_a: FighterBase, defender: FighterBase, result: StringName) -> void:
+		hits.append(result)
+		victim_stamina.append(defender.resources.current_stamina)
+	)
 	hits.clear()
+	victim_stamina.clear()
 	await frames(3)
 
 func frames(count: int) -> void:
@@ -125,11 +130,8 @@ func _side_kick_range() -> void:
 		for direction in [-1, 1]:
 			for margin: float in [-4.0, 4.0]:
 				await scene(direction * (reach + margin))
-				if move == DATA.player.heavy_attack:
-					await press(&"kick")
-				else:
-					player.technique_loadout.assign([move])
-					await press(&"technique_1")
+				player.technique_loadout.assign([move])
+				await press(&"technique_1")
 				await frames(45)
 				var landed := hits == [&"hit"] and rival.resources.current_health == rival.resources.max_health - move.damage
 				var missed := hits.is_empty() and rival.resources.current_health == rival.resources.max_health
@@ -150,7 +152,7 @@ func _techniques() -> void:
 		if move.knockback > 0:
 			check(rival.position.x - initial > 40, "Teep pushes across the ring")
 		if move.clean_stamina_damage > 0:
-			check(rival.resources.current_stamina == rival.resources.max_stamina - 8, "Trunk knee drains stamina on clean contact")
+			check(not victim_stamina.is_empty() and victim_stamina.back() == rival.resources.max_stamina - move.clean_stamina_damage, "Trunk knee drains stamina on clean contact")
 		if move.step_distance > 0:
 			check(player.position.x >= start, "Committed step stops against target")
 	for id in ["retirada_curta", "avanco_de_pressao", "joelhada_de_entrada", "direto_de_interceptacao"]:
@@ -170,7 +172,7 @@ func _techniques() -> void:
 		await press(&"technique_1")
 		await frames(43)
 		var count := 2 if move.followup_delay > 0 else 1
-		check(hits.count(&"blocked") == count and rival.resources.current_stamina == rival.resources.max_stamina - count * (8 + move.guard_stamina_extra), "Blocked stamina cost: " + id)
+		check(hits.count(&"blocked") == count and victim_stamina.back() == rival.resources.max_stamina - count * (DATA.trainer.block_stamina_cost + move.guard_stamina_extra), "Blocked stamina cost: " + id)
 	await scene()
 	player.technique_loadout.assign([move_named("sequencia_de_pressao")])
 	await press(&"technique_1")
@@ -206,28 +208,23 @@ func _grappling() -> void:
 	await frames(23)
 	check(arena.clinch.holder == player and rival.fsm.in_clinch(), "H at close range captures")
 	check(player.resources.current_stamina == player.resources.max_stamina - 15, "Entry costs 15")
-	# Holder mashes H while rival does not press -> holder wins early before HOLD_LIMIT and lands knee
+	# Even an unanswered lead must wait for the clock.
 	for _i in range(4):
 		await press(&"clinch")
 		await frames(10)
-	await frames(35)
-	check(arena.clinch.holder == null and hits == [&"grab", &"hit"] and rival.resources.current_health == rival.resources.max_health - 8, "Holder wins pressure struggle early when captive stops pressing")
+	check(arena.clinch.holder == player and hits == [&"grab"], "An early lead does not end the clinch")
+	await frames(115)
+	check(arena.clinch.holder == null and hits == [&"grab", &"hit"] and rival.resources.current_health == rival.resources.max_health - 8, "Holder wins at the deadline and lands one knee")
 	check(not arena.clinch.can_attempt(), "Regrab is locked")
 	await scene()
 	player.technique_loadout.assign([move_named("joelhada_ao_tronco")])
 	await press(&"clinch")
 	await frames(21)
 	await press(&"technique_1")
-	await frames(18)
-	check(rival.resources.current_health == rival.resources.max_health - 12 and rival.resources.current_stamina == rival.resources.max_stamina - 8, "Equipped knee substitutes its own damage")
-	await scene()
+	check(hits == [&"grab"], "Selecting a knee cannot bypass the contest")
 	await press(&"clinch")
-	await frames(20)
-	arena.clinch.request_knee(FighterClinch.BASIC_KNEE)
-	await frames(14)
-	arena.clinch.request_escape()
-	await frames(2)
-	check(hits == [&"grab"] and rival.resources.current_stamina == rival.resources.max_stamina - 10, "Escape on impact tick wins")
+	await frames(165)
+	check(rival.resources.current_health == rival.resources.max_health - 12 and rival.resources.current_stamina == rival.resources.max_stamina - 8, "Equipped knee substitutes its own damage")
 	await scene()
 	Input.action_press(&"block")
 	await frames(18)
@@ -238,8 +235,10 @@ func _grappling() -> void:
 	for _i in range(4):
 		await press(&"clinch")
 		await frames(10)
-	await frames(20)
-	check(arena.clinch.holder == null, "Player H mash wins pressure and escapes")
+	check(arena.clinch.captive == player and hits == [&"grab"], "Captured player stays in the contest until the deadline")
+	await frames(115)
+	check(arena.clinch.holder == null and hits == [&"grab", &"hit"] and rival.resources.current_health == rival.resources.max_health - 8,
+		"Captured player wins on H and delivers one knee to the starter")
 	await scene()
 	rival.combat.try_start(FighterBase.CLINCH_ENTRY, rival.resources)
 	await frames(16)
@@ -276,11 +275,11 @@ func _grappling() -> void:
 	check(player.combat.current_move == null, "An exhausted fighter cannot attempt a grab")
 	await scene()
 	await press(&"clinch")
-	await frames(21)
-	rival.resources.current_stamina = 9
-	arena.clinch.request_escape()
-	await frames(2)
-	check(arena.clinch.holder == player, "Escape needs ten stamina")
+	await frames(23)
+	arena.clinch.register_press(player)
+	arena.clinch.register_press(rival)
+	await frames(165)
+	check(arena.clinch.holder == null and hits == [&"grab"], "A tied score separates both fighters without damage")
 	await scene()
 	player.position.x = player.combat_bounds.y - 65
 	rival.position.x = player.combat_bounds.y
@@ -356,13 +355,16 @@ func _academy() -> void:
 	for _i in range(4):
 		await press(&"clinch")
 		await frames(10)
-	await frames(125)
-	check(drill.clinch.captive == drill.fighter, "Trainer demonstrates grab in escape drill")
+	for tick in 255:
+		if drill.clinch.captive == drill.fighter:
+			break
+		await physics_frame
+	check(drill.clinch.captive == drill.fighter, "Trainer demonstrates grab in reversal drill")
 	for _i in range(4):
 		await press(&"clinch")
 		await frames(10)
-	await frames(30)
-	check(campaign.get_node("%Result").visible, "Guided clinch lesson completes by escaping")
+	await frames(125)
+	check(campaign.get_node("%Result").visible, "Guided clinch lesson completes when the captured player wins and strikes")
 	(campaign.get_node("%Continue") as Button).pressed.emit()
 	campaign.progress.resolve_encounter(0, true)
 	campaign._show_academy()

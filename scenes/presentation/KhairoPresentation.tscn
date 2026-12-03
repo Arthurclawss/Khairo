@@ -5,23 +5,27 @@
 [ext_resource type="Script" path="res://scripts/presentation/KhairoTechniqueSprite.gd" id="TechniqueScript"]
 [ext_resource type="Texture2D" path="res://img khairo/sprites_back/khairo_kick_pose.png" id="Kick"]
 
-[ext_resource type="Texture2D" path="res://art/rivals/khairo_saltos_socos.png" id="PostureAtlas"]
+[ext_resource type="Texture2D" path="res://art/rivals/khairo_saltos_socos_v2.png" id="PostureAtlas"]
 [ext_resource type="Script" path="res://scripts/presentation/PostureAttackFrames.gd" id="PostureScript"]
 
 [sub_resource type="Resource" id="PostureAttacks"]
 script = ExtResource("PostureScript")
 sheet = ExtResource("PostureAtlas")
-regions = Array[Rect2i]([Rect2i(73, 46, 260, 352), Rect2i(465, 46, 321, 352), Rect2i(883, 31, 261, 367), Rect2i(87, 422, 220, 376), Rect2i(437, 420, 373, 322), Rect2i(909, 420, 217, 377), Rect2i(80, 839, 231, 372), Rect2i(465, 837, 318, 359), Rect2i(898, 835, 221, 397)])
-anchors = PackedVector2Array(130, 350, 130, 350, 130, 365, 204, 378, 250, 378, 206, 378, 167, 398, 195, 398, 164, 398)
+regions = Array[Rect2i]([Rect2i(90, 70, 259, 330), Rect2i(467, 72, 347, 328), Rect2i(890, 68, 265, 332), Rect2i(77, 433, 224, 378), Rect2i(436, 435, 364, 345), Rect2i(891, 434, 220, 382), Rect2i(78, 846, 255, 380), Rect2i(437, 845, 353, 387), Rect2i(857, 844, 289, 395)])
+anchors = PackedVector2Array(129, 328, 131, 326, 132, 330, 132, 378, 139, 345, 129, 382, 155, 380, 173, 387, 175, 395)
+torso_pixels = PackedFloat32Array(150, 150, 150, 185, 185, 185, 185, 185, 185)
+air_torso_fraction = 0.375
 
 [node name="KhairoPresentation" type="Node2D" unique_id=1442480927]
 script = ExtResource("1_script")
 posture_attacks = SubResource("PostureAttacks")
 sheet = ExtResource("BodyAtlas")
-regions = Array[Rect2i]([Rect2i(113, 19, 199, 417), Rect2i(535, 28, 251, 406), Rect2i(985, 30, 211, 401), Rect2i(1436, 32, 222, 404), Rect2i(69, 477, 312, 403), Rect2i(519, 467, 330, 416), Rect2i(965, 495, 249, 382), Rect2i(1332, 755, 416, 120)])
-anchors = PackedVector2Array(99, 415, 126, 404, 109, 399, 110, 402, 116, 401, 112, 414, 127, 380, 208, 118)
+regions = Array[Rect2i]([Rect2i(34, 32, 391, 394), Rect2i(487, 38, 406, 406), Rect2i(949, 40, 402, 404), Rect2i(1404, 32, 412, 412), Rect2i(39, 496, 382, 408), Rect2i(484, 492, 411, 412), Rect2i(959, 512, 382, 392), Rect2i(1407, 609, 388, 181)])
+anchors = PackedVector2Array(166, 392, 185, 392, 175, 390, 205, 392, 185, 391, 92, 402, 205, 377, 194, 178)
 standing_height = 115.2
-stride = 27.0
+walk_joint_x = Vector4(0.38, 0.55, 0.22, 0.60)
+air_tuck = 0.96
+air_lean = 0.92
 
 [node name="Sprite" type="Sprite2D" parent="."]
 z_index = 1

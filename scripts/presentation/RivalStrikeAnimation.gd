@@ -12,7 +12,7 @@ func present(sprite: Sprite2D, state: FighterFSM.State, t: float, move: FighterM
 	if state == FighterFSM.State.CLINCH_HOLD:
 		frame = 12
 	elif state == FighterFSM.State.CLINCH_KNEE:
-		frame = 12 if t < 0.22 else (14 if t < 0.78 else 15)
+		frame = 12 if t < 0.55 else 14
 		weight = sin(PI * t)
 	elif state in [FighterFSM.State.ATTACK_STARTUP, FighterFSM.State.ATTACK_ACTIVE, FighterFSM.State.ATTACK_RECOVERY]:
 		if move == null or move.action_kind == FighterMoveData.ActionKind.FOOTWORK:

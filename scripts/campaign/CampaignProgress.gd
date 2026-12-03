@@ -6,13 +6,18 @@ const SAVE_VERSION := 2
 const XP_PER_LEVEL := 100
 const STAT_PER_POINT := 5.0
 
+const BASE_KHAIRO_SPECIAL := preload("res://data/moves/joelhada_de_pressao.tres")
+const SIDE_KICK_MOVE := preload("res://data/moves/side_kick.tres")
+
 var campaign: CampaignData
 var equipped := PackedStringArray(["", "", ""])
+var selected_special: String = ""
 var health_upgrades: int = 0
 var stamina_upgrades: int = 0
 var technique_upgrades: Dictionary[String, int] = {}
 var _cleared := PackedStringArray()
 var trainer_defeated := false
+var first_training_completed := false
 var _learned := PackedStringArray()
 
 func _init(data: CampaignData) -> void:
@@ -34,15 +39,40 @@ func is_cleared(index: int) -> bool:
 func reset(path: String = SAVE_PATH) -> void:
 	_cleared.clear()
 	trainer_defeated = false
+	first_training_completed = false
 	_learned.clear()
 	health_upgrades = 0
 	stamina_upgrades = 0
 	technique_upgrades.clear()
+	selected_special = String(BASE_KHAIRO_SPECIAL.move_id)
 	equipped = PackedStringArray(["", "", ""])
 	for slot in mini(campaign.starting_techniques.size(), slot_count()):
 		equipped[slot] = String(campaign.starting_techniques[slot].move_id)
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+func available_specials() -> Array[FighterMoveData]:
+	var specials: Array[FighterMoveData] = [BASE_KHAIRO_SPECIAL]
+	if campaign != null:
+		for encounter in campaign.encounters:
+			if String(encounter.encounter_id) in _cleared and encounter.rival != null and encounter.rival.signature_move != null:
+				if not specials.has(encounter.rival.signature_move):
+					specials.append(encounter.rival.signature_move)
+	return specials
+
+func active_special() -> FighterMoveData:
+	var list := available_specials()
+	for move in list:
+		if String(move.move_id) == selected_special:
+			return move
+	return list[0] if not list.is_empty() else BASE_KHAIRO_SPECIAL
+
+func set_special(move_id: String) -> bool:
+	for move in available_specials():
+		if String(move.move_id) == move_id:
+			selected_special = move_id
+			return true
+	return false
 
 func resolve_encounter(index: int, player_won: bool) -> bool:
 	if index < 0 or index != next_encounter():
@@ -78,10 +108,23 @@ func known_techniques() -> Array[FighterMoveData]:
 				moves.append(signature)
 	if trainer_defeated and campaign.trainer.signature_move != null:
 		moves.append(campaign.trainer.signature_move)
+	if first_training_completed and not moves.has(SIDE_KICK_MOVE):
+		moves.append(SIDE_KICK_MOVE)
 	for move in reward_techniques():
 		if String(move.move_id) in _learned:
 			moves.append(move)
 	return moves
+
+func complete_first_training() -> bool:
+	if first_training_completed:
+		return false
+	first_training_completed = true
+	var id := String(SIDE_KICK_MOVE.move_id)
+	if id not in equipped:
+		var empty := equipped.find("")
+		if empty >= 0:
+			equipped[empty] = id
+	return true
 
 func reward_techniques() -> Array[FighterMoveData]:
 	var moves: Array[FighterMoveData] = []
@@ -145,6 +188,7 @@ func player_for_bout() -> FighterCharacterData:
 	player.clinch_power += 0.02 * float(lvl_bonus)
 	if campaign.basic_jab != null:
 		player.light_attack = campaign.basic_jab
+	player.signature_move = active_special()
 	return player
 
 func loadout_for_bout() -> Array[FighterMoveData]:
@@ -172,6 +216,8 @@ func save(path: String = SAVE_PATH) -> Error:
 		"equipped": Array(equipped),
 		"learned": Array(_learned),
 		"trainer_defeated": trainer_defeated,
+		"first_training_completed": first_training_completed,
+		"selected_special": selected_special,
 		"health_upgrades": health_upgrades,
 		"stamina_upgrades": stamina_upgrades,
 		"technique_upgrades": technique_upgrades,
@@ -209,6 +255,7 @@ func load_save(path: String = SAVE_PATH) -> Error:
 			break
 		_cleared.append(id)
 	trainer_defeated = parsed.get("trainer_defeated", false) == true
+	first_training_completed = parsed.get("first_training_completed", false) == true
 	_learned.clear()
 	for move in reward_techniques():
 		var id := String(move.move_id)
@@ -229,6 +276,9 @@ func load_save(path: String = SAVE_PATH) -> Error:
 	for slot in mini(slot_count(), saved_loadout.size()):
 		if saved_loadout[slot] is String and saved_loadout[slot] not in equipped:
 			equip(slot, saved_loadout[slot])
+	var saved_special: Variant = parsed.get("selected_special", "")
+	if saved_special is String and not (saved_special as String).is_empty():
+		set_special(saved_special)
 	return OK
 
 func _saved_points(value: Variant, maximum: int) -> int:

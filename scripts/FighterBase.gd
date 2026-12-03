@@ -192,6 +192,13 @@ func _physics_process(delta: float) -> void:
 	else:
 		_is_grounded = false
 
+	# Grab entries use the same reach test as the AI and the resolver.
+	# A fixed strike rectangle would silently cap the taller fighter's reach.
+	var active_move := combat.current_strike()
+	if combat.current_phase == FighterCombat.Phase.ACTIVE and active_move != null and active_move.action_kind == FighterMoveData.ActionKind.GRAB:
+		if clinch != null and is_instance_valid(opponent) and clinch.can_grab(self, opponent):
+			attack_connected.emit(self, opponent, active_move)
+
 	_sync_crouch_posture()
 	_update_presentation(delta)
 
@@ -286,14 +293,11 @@ func enter_guard_break() -> void:
 
 func _handle_intent() -> void:
 	match fsm.current_state:
-		FighterFSM.State.CLINCH_HOLD:
+		FighterFSM.State.CLINCH_HOLD, FighterFSM.State.CLINCH_HELD:
 			if _intent.clinch_pressed:
 				clinch.register_press(self)
-			elif _intent.technique_slot >= 0:
-				clinch.request_knee(get_technique(_intent.technique_slot))
-		FighterFSM.State.CLINCH_HELD:
-			if _intent.clinch_pressed:
-				clinch.register_press(self)
+			if _intent.technique_slot >= 0:
+				clinch.select_knee(self, get_technique(_intent.technique_slot))
 		FighterFSM.State.NEUTRAL:
 			if _intent.jump_pressed and _is_grounded:
 				_start_jump()
@@ -588,7 +592,7 @@ func _on_attack_phase_changed(
 			fsm.request_state(FighterFSM.State.ATTACK_STARTUP)
 		FighterCombat.Phase.ACTIVE:
 			fsm.request_state(FighterFSM.State.ATTACK_ACTIVE)
-			if move.action_kind != FighterMoveData.ActionKind.FOOTWORK:
+			if move.action_kind == FighterMoveData.ActionKind.STRIKE:
 				_configure_hitbox(combat.current_strike())
 				hitbox.activate(combat.attack_id)
 		FighterCombat.Phase.RECOVERY:

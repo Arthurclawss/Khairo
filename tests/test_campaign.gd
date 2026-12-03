@@ -140,8 +140,8 @@ func _test_stage_presentations() -> void:
 		arena.set_backdrop(encounter.backdrop)
 		root.add_child(arena)
 		var stage := arena.get_node("StageBackdrop") as Sprite2D
-		var art := stage.texture as AtlasTexture
-		backdrops[art.region] = true
+		var art := stage.texture
+		backdrops[art.resource_path if art != null else ""] = true
 		_check(art == encounter.backdrop and not encounter.introduction.is_empty(), "Cenário e apresentação da fase " + encounter.title)
 		var rig := arena.opponent.presentation
 		var sprite := rig.get_node("Sprite") as Sprite2D
@@ -156,7 +156,9 @@ func _test_stage_presentations() -> void:
 		arena.opponent.position.x += 2
 		rig.present(0.02, FighterFSM.State.NEUTRAL, Vector2(100, 0), 0.0, null)
 		_check(rig.step_direction == -1 and advancing != skin.polygon, "A inversão troca o pé que conduz")
-		rig.present(0.15, FighterFSM.State.NEUTRAL, Vector2.ZERO, 0.0, null)
+		rig.present(rig.walk_settle_duration * 0.5, FighterFSM.State.NEUTRAL, Vector2.ZERO, 0.0, null)
+		_check(rig.planting and skin.visible, "Rival termina de apoiar o pé antes de voltar à guarda")
+		rig.present(rig.walk_settle_duration, FighterFSM.State.NEUTRAL, Vector2.ZERO, 0.0, null)
 		_check(sprite.visible and not skin.visible, "Rival apoia os pés ao parar")
 		var signature := encounter.rival.heavy_attack
 		if encounter.rival.character_id == &"zairen":

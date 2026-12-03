@@ -10,8 +10,8 @@ const TEEP_ATLAS := preload("res://img khairo/trainer/treinador_teep.png")
 const GUARD_ATLAS := preload("res://img khairo/trainer/treinador_defesa.png")
 const UPPER_IMPACT_ATLAS := preload("res://img khairo/trainer/treinador_impacto_soco_chute.png")
 const LOW_AIR_IMPACT_ATLAS := preload("res://img khairo/trainer/treinador_impacto_baixo_aereo.png")
+const KO_ATLAS := preload("res://img khairo/trainer/treinador_ko.png")
 
-const ADVANCE_STRIDE := 58.0
 const GUARD_TRANSITION := 0.13
 const BLOCK_RECOIL := 0.14
 const FRAME_BLEND := 0.038
@@ -35,6 +35,7 @@ const FRAMES := {
 	&"held": [CLINCH_ATLAS, Rect2(0, 512, 512, 512), Vector2(210,489), Vector2(0.42,0.42)],
 	&"release": [CLINCH_ATLAS, Rect2(512, 512, 512, 512), Vector2(195,489), Vector2(0.42,0.42)],
 	&"reset": [CLINCH_ATLAS, Rect2(1024, 512, 512, 512), Vector2(195,489), Vector2(0.42,0.42)],
+	&"ko": [KO_ATLAS, Rect2(0, 0, 921, 382), Vector2(460, 376), Vector2(0.212, 0.212)],
 	READY: [READY_ATLAS, Rect2(0, 0, 627, 610), Vector2(250, 595), Vector2(0.332, 0.332)],
 	&"punch_load": [PUNCH_ATLAS, Rect2(0, 0, 627, 627), Vector2(253, 603), Vector2(0.332, 0.332)],
 	&"punch_extend": [PUNCH_ATLAS, Rect2(627, 0, 627, 627), Vector2(255, 602), Vector2(0.332, 0.332)],
@@ -73,11 +74,10 @@ var _ko_time: float = 0.0
 var _walk_skin := preload("res://scripts/presentation/FighterWalkSkin.gd").new()
 
 func _ready() -> void:
-	cycle_scale = 0.84
 	_walk_skin.name = "WalkingBody"
 	add_child(_walk_skin)
 	# Region is cropped to the ready silhouette for correct hip and ankle weights.
-	_walk_skin.bind(READY_ATLAS, Rect2i(60, 3, 387, 596), Vector2(190, 592), 0.332)
+	_walk_skin.bind(READY_ATLAS, Rect2i(60, 3, 387, 596), Vector2(190, 592), 0.332, Vector4(0.35, 0.69, 0.09, 0.76))
 	_last_walk_x = global_position.x
 	_set_frame(READY, true)
 
@@ -102,7 +102,7 @@ func present(
 	_update_blend(delta)
 	sprite.z_index = 5 if state in [FighterFSM.State.CLINCH_HOLD, FighterFSM.State.CLINCH_KNEE] else 0
 	_guard_recoil = maxf(0.0, _guard_recoil - delta)
-	update_step(delta, state, velocity.x, ADVANCE_STRIDE)
+	update_step(delta, state, velocity.x)
 
 	var guarding := state in [FighterFSM.State.BLOCKING, FighterFSM.State.CROUCH_BLOCKING]
 	_guard = move_toward(_guard, 1.0 if guarding else 0.0, delta / GUARD_TRANSITION)
@@ -114,6 +114,16 @@ func present(
 	if posture_attacks != null and posture_attacks.present(sprite, state, phase_progress, move, 194.0):
 		_walk_skin.hide()
 		_frame = &""
+		previous_sprite.hide()
+		_blend_remaining = 0.0
+		return
+	if crouching and posture_attacks != null and posture_attacks.present_crouch(sprite, state == FighterFSM.State.CROUCH_BLOCKING, 194.0):
+		_walk_skin.visible = false
+		previous_sprite.hide()
+		_blend_remaining = 0.0
+		return
+	if airborne and posture_attacks != null and posture_attacks.present_jump(sprite, velocity.y, 1.0, 1.0, 194.0):
+		_walk_skin.visible = false
 		previous_sprite.hide()
 		_blend_remaining = 0.0
 		return
@@ -194,17 +204,37 @@ func present(
 		FighterFSM.State.DEFEATED:
 			_ko_time += delta
 			if _ko_time < 0.14:
+				var p1 := _ko_time / 0.14
+				var ease_p1 := 1.0 - (1.0 - p1) * (1.0 - p1)
 				frame = HIT_FRAMES[_impact_kind][0]
-				lean = -0.20 * (_ko_time / 0.14)
+				lean = -0.22 * ease_p1
+				shift = Vector2(-6.0 * ease_p1, 0.0)
 			elif _ko_time < 0.32:
-				var fall := (_ko_time - 0.14) / 0.18
-				frame = HIT_FRAMES[_impact_kind][1]
-				lean = lerpf(-0.20, -1.48, fall)
-				shift = Vector2(lerpf(0.0, -16.0, fall), lerpf(0.0, 26.0, fall))
+				var kneel := (_ko_time - 0.14) / 0.18
+				var ease_k := kneel * kneel * (3.0 - 2.0 * kneel)
+				if posture_attacks != null and posture_attacks.present_crouch(sprite, false, 194.0):
+					_walk_skin.visible = false
+					previous_sprite.hide()
+					_blend_remaining = 0.0
+					_lean = lerpf(-0.06, 0.14, ease_k)
+					_shift = Vector2(-6.0, 5.0 * ease_k)
+					sprite.rotation = _lean
+					sprite.position = _shift
+					return
+				frame = &"take_low"
+				lean = -0.22
+				shift = Vector2(-8.0, 4.0)
+			elif _ko_time < 0.56:
+				var fall := (_ko_time - 0.32) / 0.24
+				var ease_fall := fall * fall
+				frame = &"take_low"
+				lean = lerpf(0.0, -1.32, ease_fall)
+				shift = Vector2(lerpf(-6.0, -18.0, fall), lerpf(4.0, -22.0, fall))
 			else:
-				frame = HIT_FRAMES[_impact_kind][1]
-				lean = -1.52
-				shift = Vector2(-18.0, 28.0)
+				var settle := clampf((_ko_time - 0.56) / 0.12, 0.0, 1.0)
+				frame = &"ko"
+				lean = 0.0
+				shift = Vector2(-10.0, -3.5 * sin(settle * PI))
 
 	if move != null and move.action_kind == FighterMoveData.ActionKind.GRAB:
 		frame = &"reach" if state != FighterFSM.State.ATTACK_RECOVERY else &"reset"

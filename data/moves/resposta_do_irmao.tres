@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("move")
 move_id = &"resposta_do_irmao"
-display_name = "Resposta na Brecha"
+display_name = "Direto na Brecha"
 animation_name = &"direto_de_interceptacao"
 damage = 19
 stamina_cost = 14

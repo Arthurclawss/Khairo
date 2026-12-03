@@ -13,20 +13,34 @@ enum Phase {
 	RECOVERY,
 }
 
+const BASIC_CHAIN_WINDOW: float = 0.75
+const BASIC_CHAIN_STEP_TAX: float = 0.35
+const BASIC_CHAIN_MAX_MULTIPLIER: float = 2.4
+
 var current_move: FighterMoveData
 var current_phase: Phase = Phase.NONE
 var attack_id: int = 0
 var strike_index: int = 0
 var _phase_time: float = 0.0
 var _cooldowns: Dictionary[StringName, float] = {}
+var _basic_chain_count: int = 0
+var _basic_chain_timer: float = 0.0
 
 func cooldown_remaining(move_id: StringName) -> float:
 	return _cooldowns.get(move_id, 0.0)
 
+func effective_stamina_cost(move: FighterMoveData) -> float:
+	if move == null:
+		return 0.0
+	if move.cooldown_duration <= 0.0 and move.action_kind == FighterMoveData.ActionKind.STRIKE:
+		var mult := minf(1.0 + float(_basic_chain_count) * BASIC_CHAIN_STEP_TAX, BASIC_CHAIN_MAX_MULTIPLIER)
+		return move.stamina_cost * mult
+	return move.stamina_cost
+
 func can_start(move: FighterMoveData, resources: FighterResources) -> bool:
 	return (
 		move != null and current_phase == Phase.NONE
-		and resources.current_stamina >= move.stamina_cost
+		and resources.current_stamina >= effective_stamina_cost(move)
 		and not _cooldowns.has(move.move_id)
 	)
 
@@ -43,10 +57,14 @@ func try_start(move: FighterMoveData, resources: FighterResources) -> bool:
 	return true
 
 func pay_for_move(move: FighterMoveData, resources: FighterResources) -> bool:
-	if not can_start(move, resources) or not resources.consume_stamina(move.stamina_cost):
+	var cost := effective_stamina_cost(move)
+	if not can_start(move, resources) or not resources.consume_stamina(cost):
 		return false
 	if move.cooldown_duration > 0.0:
 		_cooldowns[move.move_id] = move.cooldown_duration
+	elif move.action_kind == FighterMoveData.ActionKind.STRIKE:
+		_basic_chain_count = mini(_basic_chain_count + 1, 6)
+		_basic_chain_timer = BASIC_CHAIN_WINDOW
 	return true
 
 func current_strike() -> FighterMoveData:
@@ -66,6 +84,10 @@ func physics_step(delta: float) -> void:
 			_cooldowns[move_id] = remaining
 
 	if current_phase == Phase.NONE or current_move == null:
+		if _basic_chain_timer > 0.0:
+			_basic_chain_timer = maxf(0.0, _basic_chain_timer - delta)
+			if _basic_chain_timer <= 0.0:
+				_basic_chain_count = 0
 		return
 
 	_phase_time += delta
