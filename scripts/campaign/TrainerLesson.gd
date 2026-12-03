@@ -42,7 +42,6 @@ func start(arena: CombatArena, technique: FighterMoveData) -> void:
 		_add_move(player.hook_attack, "Cruzado  ·  Aproxime-se do treinador e pressione B")
 		_add_move(player.heavy_attack, "Chute em pé  ·  Pressione C")
 		_add_move(player.crouch_light_attack, "Soco agachado  ·  Segure ↓ e pressione Z")
-		_add_move(player.crouch_heavy_attack, "Rasteira  ·  Segure ↓ e pressione C")
 		_add_move(player.air_light_attack, "Soco aéreo  ·  Pressione ↑ e, assim que saltar, pressione Z")
 		_add_move(player.air_heavy_attack, "Chute aéreo  ·  Pressione ↑ e, assim que saltar, pressione C")
 		_steps.append({"id": DEFENSE, "prompt": "Defesa  ·  Segure X enquanto o treinador ataca", "hits": 1})

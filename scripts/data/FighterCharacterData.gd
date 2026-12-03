@@ -38,7 +38,7 @@ extends Resource
 @export_range(1.0, 1000.0, 1.0) var max_health: float = 100.0
 @export_range(1.0, 1000.0, 1.0) var max_stamina: float = 100.0
 @export_range(0.0, 1000.0, 0.5) var stamina_recovery_rate: float = 18.0
-@export_range(0.0, 10.0, 0.05) var stamina_recovery_delay: float = 0.80
+@export_range(0.0, 10.0, 0.05) var stamina_recovery_delay: float = 0.45
 @export_range(0.0, 1000.0, 0.5) var block_stamina_cost: float = 8.0
 @export_range(0.0, 1.0, 0.05) var chip_damage_modifier: float = 0.25
 
@@ -51,7 +51,6 @@ extends Resource
 @export var hook_attack: FighterMoveData
 @export var heavy_attack: FighterMoveData
 @export var crouch_light_attack: FighterMoveData
-@export var crouch_heavy_attack: FighterMoveData
 @export var air_light_attack: FighterMoveData
 @export var air_heavy_attack: FighterMoveData
 @export var technique: FighterMoveData

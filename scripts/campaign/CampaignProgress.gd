@@ -136,8 +136,13 @@ func train(kind: StringName, move_id: String = "") -> bool:
 
 func player_for_bout() -> FighterCharacterData:
 	var player := campaign.player.duplicate() as FighterCharacterData
+	var lvl_bonus := maxi(0, level() - 1)
 	player.max_health += STAT_PER_POINT * health_upgrades
 	player.max_stamina += STAT_PER_POINT * stamina_upgrades
+	player.power_multiplier += 0.03 * float(lvl_bonus)
+	player.movement_speed += 2.5 * float(lvl_bonus)
+	player.stamina_recovery_rate += 0.5 * float(lvl_bonus)
+	player.clinch_power += 0.02 * float(lvl_bonus)
 	if campaign.basic_jab != null:
 		player.light_attack = campaign.basic_jab
 	return player

@@ -5,6 +5,15 @@
 [ext_resource type="Texture2D" path="res://art/rivals/treinador_golpes.png" id="StrikeAtlas"]
 [ext_resource type="Script" path="res://scripts/presentation/RivalStrikeAnimation.gd" id="StrikeScript"]
 
+[ext_resource type="Texture2D" path="res://art/rivals/treinador_saltos_socos.png" id="PostureAtlas"]
+[ext_resource type="Script" path="res://scripts/presentation/PostureAttackFrames.gd" id="PostureScript"]
+
+[sub_resource type="Resource" id="PostureAttacks"]
+script = ExtResource("PostureScript")
+sheet = ExtResource("PostureAtlas")
+regions = Array[Rect2i]([Rect2i(66, 95, 257, 325), Rect2i(458, 92, 321, 328), Rect2i(901, 70, 266, 349), Rect2i(85, 448, 203, 373), Rect2i(453, 449, 348, 364), Rect2i(911, 447, 202, 370), Rect2i(82, 847, 221, 342), Rect2i(476, 846, 326, 358), Rect2i(929, 843, 218, 388)])
+anchors = PackedVector2Array(128, 323, 134, 326, 132, 347, 237, 374, 232, 374, 220, 374, 214, 389, 210, 389, 204, 389)
+
 [sub_resource type="Resource" id="Strikes"]
 script = ExtResource("StrikeScript")
 sheet = ExtResource("StrikeAtlas")
@@ -15,6 +24,7 @@ extension = 4.0
 
 [node name="TrainerPresentation" type="Node2D"]
 script = ExtResource("1")
+posture_attacks = SubResource("PostureAttacks")
 strikes = SubResource("Strikes")
 
 [node name="Sprite" type="Sprite2D" parent="."]

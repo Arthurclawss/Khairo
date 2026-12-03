@@ -10,13 +10,14 @@ var _air_control: float = 0.65
 var _air_max_horizontal_speed: float = 240.0
 
 func configure(data: FighterCharacterData) -> void:
+	var phys_scale := clampf(1.0 / (data.weight_factor * 0.65 + data.height_factor * 0.35), 0.78, 1.32)
 	_maximum_speed = data.movement_speed
 	_acceleration = data.acceleration
 	_deceleration = data.deceleration
 	_jump_velocity = data.jump_velocity
 	_gravity = data.gravity
-	_air_control = data.air_control
-	_air_max_horizontal_speed = data.air_max_horizontal_speed
+	_air_control = clampf(data.air_control * phys_scale, 0.15, 0.70)
+	_air_max_horizontal_speed = data.air_max_horizontal_speed * phys_scale
 
 func calculate_velocity(
 	current_velocity: Vector2,

@@ -9,7 +9,6 @@ extends Resource
 func present(sprite: Sprite2D, state: FighterFSM.State, t: float, move: FighterMoveData, strike: int, height: float) -> bool:
 	var frame := 0
 	var weight := 0.0
-	var compact := 1.0
 	if state == FighterFSM.State.CLINCH_HOLD:
 		frame = 12
 	elif state == FighterFSM.State.CLINCH_KNEE:
@@ -43,8 +42,6 @@ func present(sprite: Sprite2D, state: FighterFSM.State, t: float, move: FighterM
 			FighterFSM.State.ATTACK_RECOVERY:
 				frame = contact if t < chamber_time * 0.26 else (retract if t < 0.48 + chamber_time * 0.5 else 0)
 				weight = 1.0 - smoothstep(0.0, 0.88, t)
-		if move.move_id in [&"crouch_punch", &"crouch_kick"]:
-			compact = 0.83
 	else:
 		return false
 	var rect := regions[frame]
@@ -52,7 +49,7 @@ func present(sprite: Sprite2D, state: FighterFSM.State, t: float, move: FighterM
 	sprite.texture = sheet
 	sprite.region_rect = Rect2(rect)
 	sprite.offset = -anchors[frame]
-	sprite.scale = Vector2(scale_factor, scale_factor * compact)
+	sprite.scale = Vector2.ONE * scale_factor
 	sprite.position = Vector2(weight * extension, 0.0)
 	sprite.rotation = weight * 0.016
 	return true
@@ -65,7 +62,7 @@ func _contact(move: FighterMoveData, strike: int) -> int:
 		&"sequencia_de_pressao": return 1 if strike == 0 else 3
 		&"teep_de_contencao", &"teep_traseiro", &"treinador_teep", &"side_kick", &"chute_de_interceptacao": return 5
 		&"circular_ao_corpo", &"air_kick": return 6
-		&"chute_baixo", &"crouch_kick": return 7
+		&"chute_baixo": return 7
 		&"cotovelo_de_entrada", &"cotovelada_horizontal": return 9
 		&"cotovelada_ascendente": return 10
 		&"clinch": return 12

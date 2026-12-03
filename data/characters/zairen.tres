@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/presentation/Zairen.tscn" id="presentation"]
 [ext_resource type="Script" path="res://scripts/data/RivalAIProfile.gd" id="2"]
 [ext_resource type="Resource" path="res://data/moves/opponent_basic_attack.tres" id="3_light"]
-[ext_resource type="Resource" path="res://data/moves/contra_golpe.tres" id="4_heavy"]
+[ext_resource type="Resource" path="res://data/moves/side_kick.tres" id="4_heavy"]
 [ext_resource type="Resource" path="res://data/moves/teep_de_contencao.tres" id="teep"]
 [ext_resource type="Resource" path="res://data/moves/resposta_do_irmao.tres" id="signature"]
 
@@ -15,7 +15,6 @@
 [ext_resource type="Resource" path="res://data/moves/direto_basico.tres" id="straight_attack"]
 [ext_resource type="Resource" path="res://data/moves/cruzado_basico.tres" id="hook_attack"]
 [ext_resource type="Resource" path="res://data/moves/crouch_punch.tres" id="crouch_light_attack"]
-[ext_resource type="Resource" path="res://data/moves/crouch_kick.tres" id="crouch_heavy_attack"]
 [ext_resource type="Resource" path="res://data/moves/air_punch.tres" id="air_light_attack"]
 [ext_resource type="Resource" path="res://data/moves/air_kick.tres" id="air_heavy_attack"]
 
@@ -44,15 +43,17 @@ weight_factor = 1.08
 power_multiplier = 1.08
 clinch_power = 1.1
 ai_profile = SubResource("RivalProfile")
-movement_speed = 186.0
+movement_speed = 144.0
 max_health = 108.0
-stamina_recovery_rate = 16.5
+max_stamina = 100.0
+stamina_recovery_rate = 17.5
+stamina_recovery_delay = 0.48
+block_stamina_cost = 5.2
 light_attack = ExtResource("3_light")
 heavy_attack = ExtResource("4_heavy")
 full_muay_thai = true
 straight_attack = ExtResource("straight_attack")
 hook_attack = ExtResource("hook_attack")
 crouch_light_attack = ExtResource("crouch_light_attack")
-crouch_heavy_attack = ExtResource("crouch_heavy_attack")
 air_light_attack = ExtResource("air_light_attack")
 air_heavy_attack = ExtResource("air_heavy_attack")

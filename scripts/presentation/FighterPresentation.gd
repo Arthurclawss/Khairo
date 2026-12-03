@@ -4,6 +4,9 @@ extends Node2D
 ## Contrato visual de um lutador.
 ## A apresentação observa a simulação, mas nunca altera combate, colisões ou estados.
 
+const PostureFrames := preload("res://scripts/presentation/PostureAttackFrames.gd")
+@export var posture_attacks: PostureFrames
+
 var character_data: FighterCharacterData
 var strike_index: int = 0
 
@@ -131,3 +134,8 @@ func present(
 	_move: FighterMoveData
 ) -> void:
 	pass
+
+static func jump_compression(state: FighterFSM.State, progress: float) -> float:
+	if state == FighterFSM.State.JUMP_SQUAT:
+		return 0.38 * smoothstep(0.0, 0.72, progress)
+	return 0.36 * (1.0 - smoothstep(0.0, 1.0, progress))

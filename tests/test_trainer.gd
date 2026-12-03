@@ -204,12 +204,12 @@ func _test_fundamentals() -> void:
 	await _approach_trainer(lesson)
 	var steps: Array[Array] = [
 		[&"attack", &""], [&"straight", &""], [&"hook", &""], [&"kick", &""],
-		[&"attack", &"crouch"], [&"kick", &"crouch"],
+		[&"attack", &"crouch"],
 		[&"attack", &"jump"], [&"kick", &"jump"],
 	]
 	for index in steps.size():
 		var prompt := lesson.hud.get_node("ObjectiveLabel") as Label
-		_check(prompt.text.begins_with("%d/9" % (index + 1)), "Aula mostra o passo %d" % (index + 1))
+		_check(prompt.text.begins_with("%d/8" % (index + 1)), "Aula mostra o passo %d" % (index + 1))
 		await _approach_trainer(lesson)
 		await _strike(steps[index][0], steps[index][1])
 	var moves := lesson.fighter.character_data
@@ -219,14 +219,13 @@ func _test_fundamentals() -> void:
 		[moves.hook_attack, "treinador_impacto_soco_chute.png", Vector2.ZERO],
 		[moves.heavy_attack, "treinador_impacto_soco_chute.png", Vector2(0, 627)],
 		[moves.crouch_light_attack, "treinador_impacto_baixo_aereo.png", Vector2.ZERO],
-		[moves.crouch_heavy_attack, "treinador_impacto_baixo_aereo.png", Vector2.ZERO],
 		[moves.air_light_attack, "treinador_impacto_baixo_aereo.png", Vector2(0, 627)],
 		[moves.air_heavy_attack, "treinador_impacto_baixo_aereo.png", Vector2(0, 627)],
 	]
 	for item in expected:
 		var move: FighterMoveData = item[0]
 		_check(impacts.get(move.move_id, []) == [item[1], item[2]], "%s usa a reação de impacto correta" % move.display_name)
-	_check((lesson.hud.get_node("ObjectiveLabel") as Label).text.begins_with("9/9"), "Aula chega ao exercício de defesa")
+	_check((lesson.hud.get_node("ObjectiveLabel") as Label).text.begins_with("8/8"), "Aula chega ao exercício de defesa")
 	Input.action_press(&"block")
 	await _frames(145)
 	Input.action_release(&"block")

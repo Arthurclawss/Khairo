@@ -1,6 +1,15 @@
 class_name CampaignCutscenes
 extends RefCounted
 
+const VIRADA_1: Texture2D = preload("res://art/cutscenes/prologo_virada_1.jpg")
+const VIRADA_2: Texture2D = preload("res://art/cutscenes/prologo_virada_2.jpg")
+const FASE2_VARKAI: Texture2D = preload("res://art/cutscenes/fase2_varkai.jpg")
+const FASE3_TAZUME: Texture2D = preload("res://art/cutscenes/fase3_tazume.jpg")
+const FASE4_ZAIREN: Texture2D = preload("res://art/cutscenes/fase4_zairen.jpg")
+const FASE5_ODRAK: Texture2D = preload("res://art/cutscenes/fase5_odrak.jpg")
+const FASE6_REVANCHE: Texture2D = preload("res://art/cutscenes/fase6_revanche.jpg")
+const EPILOGO_IRMAOS: Texture2D = preload("res://art/cutscenes/epilogo_irmaos.jpg")
+
 static func pre_fight_lines(encounter: CampaignEncounter, player: FighterCharacterData) -> Array[Dictionary]:
 	if encounter == null:
 		return []
@@ -10,39 +19,44 @@ static func pre_fight_lines(encounter: CampaignEncounter, player: FighterCharact
 	match encounter.encounter_id:
 		&"prologo":
 			return [
-				_line(rival_name, rival, "Segura firme essas bandagens, %s. Hoje é o último treino antes do torneio começar." % player_name),
-				_line(player_name, player, "Eu treinei todo dia para isso, %s. Quero mostrar que já consigo acompanhar seu ritmo." % rival_name),
-				_line(rival_name, rival, "Ritmo não é só bater forte. Mostra sua guarda, lê meus passos e não deixa abertura."),
+				_line(rival_name, rival, "Aperta bem essas bandagens, %s. Antes de pisar no torneio, você precisa passar por quem conhece cada falha sua." % player_name),
+				_line(player_name, player, "Eu treinei até o limite, %s. Não quero só carregar o nome da nossa academia — quero merecer ele." % rival_name),
+				_line(rival_name, rival, "Força bruta quebra saco de pancada, mas o ringue cobra leitura. Mostra seu ritmo e não deixa brecha na guarda."),
 			]
 		&"primeiro_duelo":
 			return [
-				_line(rival_name, rival, "Essa postura alta... já vi isso antes. Você é o irmão mais novo do Názuri, né?"),
-				_line(player_name, player, "Sou Khairo. Aprendi com ele, mas vim construir o meu próprio nome no ringue."),
-				_line(rival_name, rival, "Ótimo! Então vamos ver se você aguenta pressão de verdade quando o gongo tocar."),
+				_line(rival_name, rival, "Essa guarda alta, esse jeito de girar o ombro... Você é o irmão mais novo do Názuri, não é?"),
+				_line(player_name, player, "Sou Khairo. Aprendi tudo com ele, mas hoje quem sobe nessa lona sou eu."),
+				_line(rival_name, rival, "Lutadores de academia sempre acham que técnica bonita vence briga de verdade. Na rua, a pressão engole quem hesita!", &"turnaround", FASE2_VARKAI),
+				_line(player_name, player, "Então vem testar se a sua pressão atravessa a minha guarda!"),
 			]
 		&"segundo_duelo":
 			return [
-				_line(rival_name, rival, "Anotei cada luta sua até aqui. Você gosta de encurtar rápido para buscar o corpo a corpo."),
-				_line(player_name, player, "Se você já estudou meu jogo, então sabe que eu não recuo fácil."),
-				_line(rival_name, rival, "É exatamente por isso que não vou te deixar chegar perto. Vamos testar sua paciência à distância."),
+				_line(rival_name, rival, "Estudei cada passo seu desde a feira. Você acelera demais o quadril quando decide encurtar a distância."),
+				_line(player_name, player, "Se você já decorou meu ritmo, vai ter que reagir quando eu mudar o tempo no meio do caminho."),
+				_line(rival_name, rival, "Coragem não vence matemática de alcance, Khairo. A cada passo que você der, já vai haver um chute esperando na sua linha.", &"turnaround", FASE3_TAZUME),
+				_line(player_name, player, "Nenhuma leitura é perfeita quando o combate esquenta. Vamos ver quem quebra primeiro!"),
 			]
 		&"semifinal":
 			return [
-				_line(rival_name, rival, "Arena lotada, luzes em cima de nós... Todo mundo quer ver até onde vai o garoto da academia dos irmãos."),
-				_line(player_name, player, "Cheguei na semifinal por mérito próprio. Não vou deixar ninguém atravessar meu caminho agora."),
-				_line(rival_name, rival, "Gosto dessa confiança. Só toma cuidado: aqui em cima, um erro custa a final inteira."),
+				_line(rival_name, rival, "Escuta essa arquibancada rugindo... Os promotores só falam de uma coisa: o irmão caçula tentando chegar até o Názuri."),
+				_line(player_name, player, "Não me importo com o roteiro que eles estão vendendo. Cada cicatriz até aqui foi real."),
+				_line(rival_name, rival, "Falar é fácil sob os holofotes da Arena Neon. Quero ver se o seu espírito aguenta quando o mundo inteiro estiver olhando!", &"turnaround", FASE4_ZAIREN),
+				_line(player_name, player, "Pode acender todas as luzes. Eu não luto para a plateia — eu luto para superar a mim mesmo."),
 			]
 		&"final":
 			return [
-				_line(rival_name, rival, "Muitos técnicos passaram por mim tentando vencer na velocidade. Todos caíram quando o peso dos meus golpes entrou."),
-				_line(player_name, player, "Eu não vim só para sobreviver aos rounds. Cada treino com o meu irmão e com o Treinador foi para este momento."),
-				_line(rival_name, rival, "Então pisa no centro do ringue e prova que merece a revanche contra o Názuri."),
+				_line(rival_name, rival, "Vi dezenas de garotos velozes subirem aqui cheios de promessas. Todos caíram quando sentiram o peso real de uma final."),
+				_line(player_name, player, "Eu senti o gosto da lona logo no primeiro dia, Odrak. Desde então, aprendi a transformar cada golpe defendido em contra-ataque."),
+				_line(rival_name, rival, "Palavras bonitas não seguram uma muralha! Se quer enfrentar o seu irmão como igual, prove que consegue me derrubar primeiro!", &"turnaround", FASE5_ODRAK),
+				_line(player_name, player, "Não importa o tamanho da muralha — eu vou atravessar até o centro desse ringue!"),
 			]
 		&"revanche":
 			return [
-				_line(rival_name, rival, "As luzes do estádio já apagaram, %s. Sem câmeras, sem torcida — só nós dois na nossa academia." % player_name),
-				_line(player_name, player, "Da última vez você virou a luta quando eu achei que tinha vencido. Hoje eu não vou deixar brecha."),
-				_line(rival_name, rival, "É isso que eu queria ouvir, irmão. Pega as luvas e vem com tudo!"),
+				_line(rival_name, rival, "Sem câmeras, sem locutor, sem torcida. Só nós dois, o cheiro de lona velha e o mesmo ringue onde tudo começou."),
+				_line(player_name, player, "Da última vez eu comemorei antes do gongo e você me mostrou o quanto eu ainda era ingênuo."),
+				_line(rival_name, rival, "E hoje você voltou como o campeão do torneio. Não espera facilidade, %s — hoje eu vou lutar como um irmão que respeita um igual." % player_name, &"turnaround", FASE6_REVANCHE),
+				_line(player_name, player, "É tudo o que eu sempre quis, Názuri. Sem segurar nada — vamos lutar de verdade!"),
 			]
 		_:
 			if encounter.introduction.is_empty():
@@ -58,23 +72,24 @@ static func post_fight_lines(encounter: CampaignEncounter, won: bool, player: Fi
 	if encounter.encounter_id == &"prologo":
 		return [
 			_line(player_name, player, "Consegui! Acertei a sequência final... acho que fechei a luta!"),
-			_line(rival_name, rival, "Baixou a guarda cedo demais, irmãozinho.", &"turnaround"),
-			_line(rival_name, rival, "Em um piscar de olhos eu giro o quadril, aplico uma rasteira limpa e coloco você na lona. No torneio, ninguém perdoa quem comemora antes do gongo!", &"turnaround"),
+			_line(rival_name, rival, "Baixou a guarda cedo demais, irmãozinho.", &"turnaround", VIRADA_1),
+			_line(rival_name, rival, "No torneio, ninguém perdoa quem comemora antes do gongo!", &"turnaround", VIRADA_2),
 			_line(player_name, player, "Droga... você virou a luta no último instante. Eu ainda não estou pronto para te vencer de verdade."),
 			_line(rival_name, rival, "Na história, essa derrota fica marcada. Vai para o torneio, evolui suas técnicas e conquista a sua revanche."),
 		]
 	if encounter.encounter_id == &"revanche" and won:
 		return [
-			_line(rival_name, rival, "Dessa vez não teve brecha nenhuma. Você realmente me superou dentro do ringue, %s." % player_name),
-			_line(player_name, player, "Só cheguei até aqui porque você não facilitou lá no primeiro dia, irmão."),
-			_line(rival_name, rival, "O ringue agora é seu, campeão. Mas amanhã o treino continua!"),
+			_line(rival_name, rival, "Dessa vez não teve brecha nenhuma. Cada passo, cada bloqueio... você realmente me superou dentro do ringue, %s." % player_name, &"", EPILOGO_IRMAOS),
+			_line(player_name, player, "Só cheguei até aqui porque você não facilitou lá no primeiro dia, irmão. Aquela queda me ensinou a nunca parar de evoluir.", &"", EPILOGO_IRMAOS),
+			_line(rival_name, rival, "O ringue agora é seu, campeão. Descansa hoje... porque amanhã às seis da manhã o treino começa de novo!", &"", EPILOGO_IRMAOS),
 		]
 	return []
 
-static func _line(speaker_name: String, character: FighterCharacterData, text: String, cue: StringName = &"") -> Dictionary:
+static func _line(speaker_name: String, character: FighterCharacterData, text: String, cue: StringName = &"", scene_image: Texture2D = null) -> Dictionary:
 	return {
 		"name": speaker_name,
 		"character": character,
 		"text": text,
 		"cue": cue,
+		"scene_image": scene_image,
 	}

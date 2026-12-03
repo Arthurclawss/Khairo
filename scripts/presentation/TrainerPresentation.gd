@@ -111,18 +111,13 @@ func present(
 	var crouching := state in [FighterFSM.State.CROUCHING, FighterFSM.State.CROUCH_BLOCKING]
 	var jump_prep := state in [FighterFSM.State.JUMP_SQUAT, FighterFSM.State.LANDING]
 	var airborne := state == FighterFSM.State.AIRBORNE
-	var crouch_attack := &""
-	var air_attack := &""
-	if state in [FighterFSM.State.ATTACK_STARTUP, FighterFSM.State.ATTACK_ACTIVE, FighterFSM.State.ATTACK_RECOVERY] and move != null:
-		if move.animation_name == &"attack_crouch_light":
-			crouch_attack = &"crouch_punch"
-		elif move.animation_name == &"attack_crouch_kick":
-			crouch_attack = &"crouch_kick"
-		elif move.animation_name == &"attack_air_light":
-			air_attack = &"air_punch"
-		elif move.animation_name == &"attack_air_kick":
-			air_attack = &"air_kick"
-	_walk_skin.visible = walking or crouching or jump_prep or airborne or crouch_attack != &"" or air_attack != &""
+	if posture_attacks != null and posture_attacks.present(sprite, state, phase_progress, move, 194.0):
+		_walk_skin.hide()
+		_frame = &""
+		previous_sprite.hide()
+		_blend_remaining = 0.0
+		return
+	_walk_skin.visible = walking or crouching or jump_prep or airborne
 	sprite.visible = not _walk_skin.visible
 	if _walk_skin.visible:
 		_set_frame(READY, true)
@@ -130,14 +125,12 @@ func present(
 		_blend_remaining = 0.0
 		if walking:
 			_walk_skin.draw_step(self)
-		elif airborne or air_attack != &"":
-			var atk_p := phase_progress if state == FighterFSM.State.ATTACK_STARTUP else (1.0 if state == FighterFSM.State.ATTACK_ACTIVE else 1.0 - phase_progress)
-			_walk_skin.draw_air(velocity.y, air_attack, atk_p)
+		elif airborne:
+			_walk_skin.draw_air(velocity.y)
 		elif jump_prep:
-			_walk_skin.draw_crouch(0.55 if state == FighterFSM.State.JUMP_SQUAT else 0.45, false)
+			_walk_skin.draw_crouch(jump_compression(state, phase_progress), false)
 		else:
-			var atk_p := phase_progress if state == FighterFSM.State.ATTACK_STARTUP else (1.0 if state == FighterFSM.State.ATTACK_ACTIVE else 1.0 - phase_progress)
-			_walk_skin.draw_crouch(1.0, state == FighterFSM.State.CROUCH_BLOCKING, crouch_attack, atk_p)
+			_walk_skin.draw_crouch(1.0, state == FighterFSM.State.CROUCH_BLOCKING)
 		return
 	var native_attack := move == null or move.move_id in [&"treinador_jab", &"treinador_teep", &"jab_basico", &"clinch"]
 	if not native_attack and state in [FighterFSM.State.ATTACK_STARTUP, FighterFSM.State.ATTACK_ACTIVE, FighterFSM.State.ATTACK_RECOVERY]:

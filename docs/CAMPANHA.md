@@ -4,11 +4,13 @@ F5 abre a preparação. A campanha começa com Názuri, irmão de Khairo, na aca
 
 Cada primeira vitória no torneio dá 100 XP, um nível e um ponto de treino, e abre a aula da técnica do rival. A academia aceita um ponto para ganhar 5 de vida, 5 de estamina ou reduzir em 1 o custo de uma técnica equipada. O terceiro espaço abre no nível 4. O progresso é salvo em `user://campaign.json` após avanço, aprendizado, mudança de equipamento ou gasto de ponto.
 
+Khairo usa quadros de corpo inteiro em guarda, defesa e reações, com a mesma apresentação por atlas dos rivais. A caminhada deforma o quadro de guarda com o mesmo sistema de passada. Os golpes continuam usando suas sequências dedicadas.
+
 ## Treinador
 
 Use **Visitar treinador** na preparação ou **Esc** durante uma luta. A academia pausa o duelo da campanha até você escolher **Retomar luta**.
 
-- **Fundamentos de combate** tem nove exercícios. Khairo começa com o jab em **Z**, o direto em **V** e o cruzado de curta distância em **B**. Os três socos têm botões na arena. A aula também ensina o chute em pé, os golpes agachados, os aéreos e a defesa. A vitória contra Varkai abre a aula do **Cruzado Curto**, uma versão mais forte que pode ser equipada em um espaço de técnica.
+- **Fundamentos de combate** tem oito exercícios. Khairo começa com o jab em **Z**, o direto em **V** e o cruzado de curta distância em **B**. Os três socos têm botões na arena. A aula também ensina o chute em pé, o soco agachado, o chute e o soco aéreos e a defesa. A vitória contra Varkai abre a aula do **Cruzado Curto**, uma versão mais forte que pode ser equipada em um espaço de técnica.
 - **Aula de técnica** equipa o golpe na tecla **1** durante a sessão. Acerte duas vezes para aprender. Nas aulas de avanço e retirada, complete dois deslocamentos em espaço livre.
 - **Clinch** ensina a agarrar de perto com **H**, usar a joelhada com **Z** e escapar com **H** quando o treinador agarra Khairo. Durante um clinch, a tecla da Joelhada ao Tronco equipada substitui a joelhada comum.
 - **Mano a mano** é um duelo normal contra o Treinador com o repertório equipado. O resultado da luta livre não muda o progresso da campanha.

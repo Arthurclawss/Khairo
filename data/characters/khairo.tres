@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" uid="uid://b4gyokvq6ujl" path="res://scenes/presentation/KhairoPresentation.tscn" id="3_presentation"]
 [ext_resource type="Resource" path="res://data/moves/side_kick.tres" id="4_kick"]
 [ext_resource type="Resource" path="res://data/moves/crouch_punch.tres" id="5_crouch_punch"]
-[ext_resource type="Resource" path="res://data/moves/crouch_kick.tres" id="6_crouch_kick"]
 [ext_resource type="Resource" path="res://data/moves/air_punch.tres" id="7_air_punch"]
 [ext_resource type="Resource" path="res://data/moves/air_kick.tres" id="8_air_kick"]
 
@@ -16,15 +15,18 @@ script = ExtResource("1_character")
 character_id = &"khairo"
 display_name = "Khairo"
 body_size = Vector2(64, 180)
-movement_speed = 88.0
-acceleration = 1100.0
-deceleration = 1500.0
+movement_speed = 136.0
+stamina_recovery_rate = 19.5
+stamina_recovery_delay = 0.44
+block_stamina_cost = 5.5
+acceleration = 1400.0
+deceleration = 1800.0
+full_muay_thai = true
 presentation_scene = ExtResource("3_presentation")
 light_attack = ExtResource("2_move")
 straight_attack = ExtResource("direct")
 hook_attack = ExtResource("hook")
 heavy_attack = ExtResource("4_kick")
 crouch_light_attack = ExtResource("5_crouch_punch")
-crouch_heavy_attack = ExtResource("6_crouch_kick")
 air_light_attack = ExtResource("7_air_punch")
 air_heavy_attack = ExtResource("8_air_kick")

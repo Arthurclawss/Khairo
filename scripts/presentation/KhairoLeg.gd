@@ -56,13 +56,13 @@ func bind(shin: Node2D, foot: Node2D, lead: bool, shorts: Sprite2D) -> void:
 		var knee := 340.0 if lead else 347.0
 		var ankle := 448.0
 		_weight.append(smoothstep(299, 323, y) + smoothstep(knee - 15, knee + 17, y) + smoothstep(ankle - 12, ankle + 15, y))
-		# Give the thigh full athletic mass above the knee while keeping calf/ankle natural.
-		var mass_scale := lerpf(1.34, 1.10, smoothstep(332.0, 355.0, y))
-		mass_scale = lerpf(mass_scale, 1.0, smoothstep(365.0, 415.0, y))
+		# Preserve the painted knee and calf. Keep a small allowance only at
+		# the opening where the upper thigh sits behind the shorts panel.
+		var hem_width := 1.0 + 0.10 * (1.0 - smoothstep(300.0, knee - 10.0, y))
 		for col in COLS + 1:
 			var x := lerpf(left, right, float(col) / COLS)
 			texels.append(Vector2(x, y))
-			_rest.append(center + side_axis * (x - axis_x) * DRAW_SCALE * mass_scale)
+			_rest.append(center + side_axis * (x - axis_x) * DRAW_SCALE * hem_width)
 			_stance.append(_character.to_local(to_global(_rest[-1])))
 		if row < ROWS:
 			var stride_v := COLS + 1

@@ -6,6 +6,15 @@
 [ext_resource type="Texture2D" path="res://art/rivals/odrak_golpes.png" id="StrikeAtlas"]
 [ext_resource type="Script" path="res://scripts/presentation/RivalStrikeAnimation.gd" id="StrikeScript"]
 
+[ext_resource type="Texture2D" path="res://art/rivals/odrak_saltos_socos.png" id="PostureAtlas"]
+[ext_resource type="Script" path="res://scripts/presentation/PostureAttackFrames.gd" id="PostureScript"]
+
+[sub_resource type="Resource" id="PostureAttacks"]
+script = ExtResource("PostureScript")
+sheet = ExtResource("PostureAtlas")
+regions = Array[Rect2i]([Rect2i(81, 77, 251, 305), Rect2i(463, 78, 328, 304), Rect2i(901, 60, 251, 322), Rect2i(76, 411, 208, 362), Rect2i(424, 415, 390, 336), Rect2i(904, 421, 241, 322), Rect2i(80, 807, 240, 378), Rect2i(477, 806, 334, 378), Rect2i(913, 806, 211, 410)])
+anchors = PackedVector2Array(124, 303, 124, 302, 126, 320, 275, 363, 282, 363, 278, 363, 252, 411, 226, 411, 234, 411)
+
 [sub_resource type="Resource" id="Strikes"]
 script = ExtResource("StrikeScript")
 sheet = ExtResource("StrikeAtlas")
@@ -16,6 +25,7 @@ extension = 8.0
 
 [node name="Odrak" type="Node2D"]
 script = ExtResource("rig")
+posture_attacks = SubResource("PostureAttacks")
 strikes = SubResource("Strikes")
 sheet = ExtResource("atlas")
 regions = Array[Rect2i]([Rect2i(113, 14, 242, 421), Rect2i(516, 35, 314, 400), Rect2i(1012, 21, 181, 413), Rect2i(1442, 23, 218, 414), Rect2i(67, 471, 368, 407), Rect2i(577, 450, 197, 428), Rect2i(972, 488, 261, 387), Rect2i(1327, 741, 441, 128)])

@@ -24,6 +24,20 @@ func _run() -> void:
 			poses[[sprite.texture, sprite.region_rect]] = true
 			_check(sprite.texture.get_size().x >= sprite.region_rect.end.x, id + " / " + family)
 		_check(poses.size() == FAMILIES.size(), id + " tem dez silhuetas de contato")
+		var skin := rig.get_node("WalkingBody") as Polygon2D
+		rig.present(0.0, FighterFSM.State.AIRBORNE, Vector2(0.0, 0.0), 0.0, null)
+		var apex := skin.polygon
+		rig.present(0.0, FighterFSM.State.AIRBORNE, Vector2(0.0, 720.0), 0.0, null)
+		_check(skin.visible and apex != skin.polygon, id + " estende as pernas antes do pouso")
+		for row in 3:
+			var move: FighterMoveData = [data.crouch_light_attack, data.air_heavy_attack, data.air_light_attack][row]
+			for column in 3:
+				var state: FighterFSM.State = [FighterFSM.State.ATTACK_STARTUP, FighterFSM.State.ATTACK_ACTIVE, FighterFSM.State.ATTACK_RECOVERY][column]
+				rig.present(0.0, state, Vector2.ZERO, 0.5, move)
+				var frame := Rect2(rig.posture_attacks.regions[row * 3 + column])
+				_check(sprite.visible and not skin.visible and sprite.region_rect == frame,
+					"%s / %s quadro %d" % [id, move.display_name, column])
+
 		for move in CombatArena.MUAY_THAI_MOVES:
 			_check(arena.fighter.technique_loadout.has(move) and arena.opponent.technique_loadout.has(move), id + " / " + move.display_name)
 		var ai := arena.opponent.controller as AIFighterController

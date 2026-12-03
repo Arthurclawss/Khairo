@@ -173,6 +173,7 @@ func _physics_process(delta: float) -> void:
 	if _jump_requested_this_tick:
 		_is_grounded = false
 
+	set_collision_layer_value(1, _is_grounded)
 	set_collision_mask_value(1, _is_grounded)
 	move_and_slide()
 	if has_combat_bounds():
@@ -183,6 +184,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 		var landed := not _is_grounded
 		_is_grounded = true
+		set_collision_layer_value(1, true)
 		set_collision_mask_value(1, true)
 		if landed:
 			_on_landed()
@@ -400,12 +402,9 @@ func _start_posture_attack(is_heavy: bool) -> void:
 			move = character_data.heavy_attack if is_heavy else character_data.light_attack
 		started_airborne = move != null
 	elif fsm.is_crouching() or _intent.crouch_held:
-		var crouch_move := character_data.crouch_heavy_attack if is_heavy else character_data.crouch_light_attack
-		if crouch_move != null:
-			move = crouch_move
-			started_crouched = true
-		else:
-			move = character_data.heavy_attack if is_heavy else character_data.light_attack
+		if not is_heavy:
+			move = character_data.crouch_light_attack
+			started_crouched = move != null
 	else:
 		move = character_data.heavy_attack if is_heavy else character_data.light_attack
 
@@ -434,6 +433,9 @@ func _on_landed() -> void:
 			_landing_remaining = character_data.landing_recovery_duration
 		else:
 			fsm.request_state(FighterFSM.State.NEUTRAL)
+	_update_facing()
+	if is_instance_valid(opponent):
+		opponent._update_facing()
 
 func _resolve_opponent_overlap() -> void:
 	if not is_instance_valid(opponent) or opponent.is_defeated() or not opponent.is_grounded():
@@ -443,7 +445,9 @@ func _resolve_opponent_overlap() -> void:
 	if absf(dx) >= min_separation:
 		return
 	var push_dir := float(sign(dx))
-	if is_zero_approx(push_dir):
+	if absf(dx) < 12.0 and absf(velocity.x) > 20.0:
+		push_dir = signf(velocity.x)
+	elif is_zero_approx(push_dir):
 		push_dir = float(-facing)
 	var separated_x := opponent.global_position.x + push_dir * min_separation
 	if has_combat_bounds() and not is_equal_approx(
@@ -639,6 +643,10 @@ func _on_health_depleted() -> void:
 
 func _presentation_progress() -> float:
 	match fsm.current_state:
+		FighterFSM.State.JUMP_SQUAT:
+			return 1.0 - clampf(_jump_squat_remaining / maxf(0.001, character_data.jump_squat_duration), 0.0, 1.0)
+		FighterFSM.State.LANDING:
+			return 1.0 - clampf(_landing_remaining / maxf(0.001, character_data.landing_recovery_duration), 0.0, 1.0)
 		FighterFSM.State.CLINCH_HELD:
 			return clampf(clinch.elapsed / FighterClinch.HOLD_LIMIT, 0.0, 1.0)
 		FighterFSM.State.CLINCH_EXIT:

@@ -33,38 +33,30 @@ func _ready() -> void:
 func present(delta: float, state: FighterFSM.State, velocity: Vector2, progress: float, move: FighterMoveData) -> void:
 	_time += delta
 	update_step(delta, state, velocity.x, stride)
+	if _present_custom(state, progress, move):
+		sprite.hide()
+		_walk_skin.hide()
+		return
 	var walking := state == FighterFSM.State.NEUTRAL and step_direction != 0
 	var crouching := state in [FighterFSM.State.CROUCHING, FighterFSM.State.CROUCH_BLOCKING]
 	var jump_prep := state in [FighterFSM.State.JUMP_SQUAT, FighterFSM.State.LANDING]
 	var airborne := state == FighterFSM.State.AIRBORNE
-	var crouch_attack := &""
-	var air_attack := &""
-	if state in [FighterFSM.State.ATTACK_STARTUP, FighterFSM.State.ATTACK_ACTIVE, FighterFSM.State.ATTACK_RECOVERY] and move != null:
-		if move.animation_name == &"attack_crouch_light":
-			crouch_attack = &"crouch_punch"
-		elif move.animation_name == &"attack_crouch_kick":
-			crouch_attack = &"crouch_kick"
-		elif move.animation_name == &"attack_air_light":
-			air_attack = &"air_punch"
-		elif move.animation_name == &"attack_air_kick":
-			air_attack = &"air_kick"
-	if walking or crouching or jump_prep or airborne or crouch_attack != &"" or air_attack != &"":
-		_walk_skin.visible = true
-		sprite.visible = false
+	if posture_attacks != null and posture_attacks.present(sprite, state, progress, move, standing_height):
+		_walk_skin.hide()
+		return
+	_walk_skin.visible = walking or crouching or jump_prep or airborne
+	sprite.visible = not _walk_skin.visible
+	if _walk_skin.visible:
 		if walking:
 			_walk_skin.draw_step(self)
-		elif airborne or air_attack != &"":
-			var atk_p := progress if state == FighterFSM.State.ATTACK_STARTUP else (1.0 if state == FighterFSM.State.ATTACK_ACTIVE else 1.0 - progress)
-			_walk_skin.draw_air(velocity.y, air_attack, atk_p)
+		elif airborne:
+			_walk_skin.draw_air(velocity.y)
 		elif jump_prep:
-			_walk_skin.draw_crouch(0.55 if state == FighterFSM.State.JUMP_SQUAT else 0.45, false)
+			_walk_skin.draw_crouch(jump_compression(state, progress), false)
 		else:
-			var atk_p := progress if state == FighterFSM.State.ATTACK_STARTUP else (1.0 if state == FighterFSM.State.ATTACK_ACTIVE else 1.0 - progress)
-			_walk_skin.draw_crouch(1.0, state == FighterFSM.State.CROUCH_BLOCKING, crouch_attack, atk_p)
+			_walk_skin.draw_crouch(1.0, state == FighterFSM.State.CROUCH_BLOCKING)
 		return
-	_walk_skin.visible = false
-	sprite.visible = true
-	if strikes.present(sprite, state, progress, move, strike_index, standing_height):
+	if strikes != null and strikes.present(sprite, state, progress, move, strike_index, standing_height):
 		return
 	if state != FighterFSM.State.DEFEATED:
 		_ko_time = 0.0
@@ -80,6 +72,8 @@ func present(delta: float, state: FighterFSM.State, velocity: Vector2, progress:
 		FighterFSM.State.ATTACK_STARTUP, FighterFSM.State.ATTACK_ACTIVE, FighterFSM.State.ATTACK_RECOVERY:
 			if move != null and move.action_kind == FighterMoveData.ActionKind.FOOTWORK:
 				pose = Pose.RETREAT if move.step_distance < 0 else Pose.ADVANCE
+			elif state == FighterFSM.State.ATTACK_ACTIVE:
+				pose = Pose.SIGNATURE if move != null and move.animation_name == &"attack_kick_side" else Pose.PUNCH
 		FighterFSM.State.HIT_STUN, FighterFSM.State.CLINCH_HELD:
 			pose = Pose.HIT
 			lean = -0.055 * (1.0 - progress)
@@ -105,6 +99,9 @@ func present(delta: float, state: FighterFSM.State, velocity: Vector2, progress:
 		FighterFSM.State.AIRBORNE:
 			pose = Pose.RETREAT
 	_draw_pose(pose, shift, lean, stretch)
+
+func _present_custom(_state: FighterFSM.State, _progress: float, _move: FighterMoveData) -> bool:
+	return false
 
 func _draw_pose(pose: Pose, shift: float, lean: float, stretch: float) -> void:
 	sprite.texture = sheet

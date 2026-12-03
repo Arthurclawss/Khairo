@@ -76,85 +76,35 @@ func _test_khairo_crouch_and_air_presentation() -> void:
 	await process_frame
 
 	rig.present(0.0, FighterFSM.State.NEUTRAL, Vector2.ZERO, 0.0, null)
-	var art_root := rig.get_node("ArtRoot") as Node2D
-	var jump_sprite := rig.get_node_or_null("JumpPoseSprite") as Sprite2D
-	var crouch_sprite := rig.get_node_or_null("CrouchPoseSprite") as Sprite2D
-	var crouch_punch_sprite := rig.get_node_or_null("CrouchPunchPoseSprite") as Sprite2D
-	var crouch_kick_sprite := rig.get_node_or_null("CrouchKickPoseSprite") as Sprite2D
-	var air_punch_sprite := rig.get_node_or_null("AirPunchPoseSprite") as Sprite2D
-	var air_kick_sprite := rig.get_node_or_null("AirKickPoseSprite") as Sprite2D
-	_check(art_root.visible and jump_sprite != null and not jump_sprite.visible, "Neutral shows ArtRoot and hides jump pose sprite")
-	_check(
-		crouch_sprite != null and crouch_punch_sprite != null and crouch_kick_sprite != null
-		and air_punch_sprite != null and air_kick_sprite != null,
-		"All 6 pose sprites exist on KhairoPresentation"
-	)
-
-	var head := rig.get_node("ArtRoot/Torso/Head") as Node2D
-	var stand_head_y := head.global_position.y
+	var skin := rig.get_node("WalkingBody") as Polygon2D
+	var attack_sprite := rig.get_node("TechniqueSprite") as Sprite2D
+	_check(rig.sprite.visible and not skin.visible and not attack_sprite.visible, "Neutral shows Khairo's painted guard")
 
 	rig.present(0.0, FighterFSM.State.CROUCHING, Vector2.ZERO, 0.0, null)
-	var crouch_head_y := head.global_position.y
-	_check(crouch_head_y > stand_head_y + 10.0, "Crouch lowers Khairo head position visibly")
-	_check(crouch_sprite != null and crouch_sprite.visible and not art_root.visible, "Crouch shows CrouchPoseSprite and hides ArtRoot")
+	_check(skin.visible and not rig.sprite.visible, "Crouch uses the painted mesh")
+	var crouch := skin.polygon
+	rig.present(0.0, FighterFSM.State.AIRBORNE, Vector2.ZERO, 0.0, null)
+	var apex := skin.polygon
+	_check(skin.visible and apex != crouch, "Jump and crouch use distinct shapes")
+	rig.present(0.0, FighterFSM.State.AIRBORNE, Vector2(0.0, 720.0), 0.0, null)
+	_check(skin.polygon != apex, "Khairo extends toward the floor during descent")
+	rig.present(0.0, FighterFSM.State.LANDING, Vector2.ZERO, 0.0, null)
+	var compressed := skin.polygon
+	rig.present(0.0, FighterFSM.State.LANDING, Vector2.ZERO, 1.0, null)
+	_check(skin.visible and skin.polygon != compressed, "Landing releases compression into guard")
 
-	rig.present(0.0, FighterFSM.State.AIRBORNE, Vector2(0.0, -400.0), 0.0, null)
-	var rear_thigh := rig.get_node("ArtRoot/RearThigh") as Node2D
-	_check(rear_thigh.rotation < 0.0, "Airborne pose tucks rear thigh upward")
-	_check(jump_sprite != null and jump_sprite.visible and not art_root.visible, "Airborne shows JumpPoseSprite and hides ArtRoot")
-
-	var continuous := true
-	for speed in [-680, -510, -330, -150, 0, 180, 295, 410, 535, 650]:
-		for tick in 3:
-			rig.present(1.0 / 60, FighterFSM.State.AIRBORNE, Vector2(0, speed), 0, null)
-			continuous = continuous and rig.rear_shin.rotation > 0 and rig.lead_shin.rotation > 0
-	for tick in 20:
-		var state := FighterFSM.State.LANDING if tick < 6 else FighterFSM.State.NEUTRAL
-		rig.present(1.0 / 60, state, Vector2.ZERO, 0, null)
-		for shin in [rig.rear_shin, rig.lead_shin]:
-			continuous = continuous and shin.rotation > 0 and shin.rotation < deg_to_rad(76)
-	_check(continuous, "Both knees retain anatomical flexion through takeoff, descent, landing and idle")
-	_check(art_root.visible and not jump_sprite.visible, "Grounded guard fully replaces the aerial pose")
-
-	var crouch_punch := load("res://data/moves/crouch_punch.tres") as FighterMoveData
-	var crouch_kick := load("res://data/moves/crouch_kick.tres") as FighterMoveData
-	var air_punch := load("res://data/moves/air_punch.tres") as FighterMoveData
-	var air_kick := load("res://data/moves/air_kick.tres") as FighterMoveData
-	var rear_sole := rig.get_node("ArtRoot/RearThigh/RearShin/RearFoot/Sprite/SoleAnchor") as Marker2D
-
-	rig.present(0.0, FighterFSM.State.ATTACK_ACTIVE, Vector2.ZERO, 0.5, crouch_punch)
-	_check(crouch_punch_sprite != null and crouch_punch_sprite.visible and not art_root.visible, "Crouch punch shows CrouchPunchPoseSprite")
-
-	rig.present(0.0, FighterFSM.State.ATTACK_ACTIVE, Vector2.ZERO, 0.5, crouch_kick)
-	var sweep_sole_pos := rear_sole.global_position
-	_check(sweep_sole_pos.x > 10.0, "Crouch kick extends striking foot forward")
-	_check(crouch_kick_sprite != null and crouch_kick_sprite.visible and not art_root.visible, "Crouch kick shows CrouchKickPoseSprite")
-
-	rig.present(0.0, FighterFSM.State.ATTACK_ACTIVE, Vector2.ZERO, 0.5, air_punch)
-	_check(air_punch_sprite != null and air_punch_sprite.visible and not art_root.visible, "Air punch shows AirPunchPoseSprite")
-
-	rig.present(0.0, FighterFSM.State.ATTACK_ACTIVE, Vector2.ZERO, 0.5, air_kick)
-	var air_kick_sole_pos := rear_sole.global_position
-	_check(air_kick_sole_pos.x > 10.0, "Air kick extends striking foot forward")
-	_check(air_kick_sprite != null and air_kick_sprite.visible and not art_root.visible, "Air kick shows AirKickPoseSprite")
+	var moves := ["crouch_punch", "air_kick", "air_punch"]
+	for row in moves.size():
+		var move := load("res://data/moves/%s.tres" % moves[row]) as FighterMoveData
+		for column in 3:
+			var state: FighterFSM.State = [FighterFSM.State.ATTACK_STARTUP, FighterFSM.State.ATTACK_ACTIVE, FighterFSM.State.ATTACK_RECOVERY][column]
+			rig.present(0.0, state, Vector2.ZERO, 0.5, move)
+			var frame := Rect2(rig.posture_attacks.regions[row * 3 + column])
+			_check(attack_sprite.visible and not skin.visible and not rig.sprite.visible and attack_sprite.region_rect == frame,
+				"%s selects frame %d" % [moves[row], column])
 
 	rig.present(0.0, FighterFSM.State.NEUTRAL, Vector2.ZERO, 0.0, null)
-	_check(art_root.visible and not air_kick_sprite.visible and not crouch_sprite.visible, "Returning to neutral restores ArtRoot and hides pose sprites")
-
-	# Fluid transition checks with positive delta
-	rig.present(0.016, FighterFSM.State.CROUCHING, Vector2.ZERO, 0.0, null)
-	_check(crouch_sprite.visible and crouch_sprite.modulate.a < 1.0 and art_root.visible, "Crouch transition cross-fades smoothly over positive delta")
-	for _i in range(10):
-		rig.present(0.016, FighterFSM.State.CROUCHING, Vector2.ZERO, 0.0, null)
-	_check(is_equal_approx(crouch_sprite.modulate.a, 1.0), "Crouch blend completes smoothly")
-
-	rig.present(0.016, FighterFSM.State.ATTACK_STARTUP, Vector2.ZERO, 0.55, crouch_kick)
-	_check(crouch_sprite.visible and crouch_kick_sprite.visible, "Crouch kick startup cross-fades between crouch and sweep sprites")
-
-	rig.present(0.0, FighterFSM.State.AIRBORNE, Vector2(0.0, -400.0), 0.0, null)
-	rig.present(0.016, FighterFSM.State.NEUTRAL, Vector2.ZERO, 0.0, null)
-	_check(art_root.scale.x > 1.01 and art_root.scale.y < 0.99, "Landing from airborne triggers squash follow-through")
-
+	_check(rig.sprite.visible and not skin.visible and not attack_sprite.visible, "Returning to neutral restores painted guard")
 	rig.queue_free()
 	await process_frame
 
@@ -222,7 +172,7 @@ func _test_fighter_jump_crouch_combat_integration() -> void:
 		await physics_frame
 	_check(is_equal_approx(p2.resources.current_health, p2_hp_before_high), "Crouching ducks under HIGH punch")
 
-	# 2) Test crouch heavy attack (Rasteira - LOW) breaks standing guard!
+	# 2) A heavy input from a crouch does not launch a sweep.
 	p2_ctrl.next_intent.crouch_held = false
 	p2_ctrl.next_intent.guard_held = true
 	await physics_frame
@@ -235,8 +185,8 @@ func _test_fighter_jump_crouch_combat_integration() -> void:
 	p1_ctrl.next_intent.heavy_pressed = false
 	for _i in range(45):
 		await physics_frame
-	_check(p1.combat.current_move == null or p1.combat.current_move == khairo_data.crouch_heavy_attack, "Crouch heavy selects Rasteira")
-	_check(p2.resources.current_health < p2_hp_before_high, "LOW crouch kick hits through standing guard")
+	_check(not p1.combat.is_attacking(), "Crouch heavy has no attack")
+	_check(is_equal_approx(p2.resources.current_health, p2_hp_before_high), "Crouch heavy cannot damage the other fighter")
 
 	# Reset positions, health, and wait for stun recovery
 	p1_ctrl.next_intent.clear()
@@ -286,17 +236,29 @@ func _test_fighter_jump_crouch_combat_integration() -> void:
 
 	# 4) Test jumping over opponent does not get stuck on top of opponent
 	p2_ctrl.next_intent.clear()
-	p1.global_position = Vector2(350.0, start_y)
+	p1.global_position = Vector2(380.0, start_y)
 	p2.global_position = Vector2(420.0, start_y)
 	await physics_frame
 	p1_ctrl.next_intent.jump_pressed = true
 	p1_ctrl.next_intent.movement_axis = 1.0
 	await physics_frame
 	p1_ctrl.next_intent.jump_pressed = false
-	for _i in range(60):
+	for frame_idx in range(60):
+		if frame_idx == 25:
+			p1_ctrl.next_intent.movement_axis = 0.0
 		await physics_frame
 	_check(p1.is_grounded() and is_equal_approx(p1.global_position.y, start_y), "Cross-up jump lands cleanly on ground without stacking on opponent")
 	_check(absf(p1.global_position.x - p2.global_position.x) >= 60.0, "Landing resolves horizontal overlap with opponent")
+	_check(p1.global_position.x > p2.global_position.x and p1.facing == -1 and p2.facing == 1, "Cross-up jump switches sides and flips both fighters' facing (p1=%.1f f=%d, p2=%.1f f=%d)" % [p1.global_position.x, p1.facing, p2.global_position.x, p2.facing])
+	var tazume_data := preload("res://data/characters/tazume.tres")
+	var odrak_data := preload("res://data/characters/odrak.tres")
+	var light_move := FighterMovement.new()
+	light_move.configure(tazume_data)
+	var heavy_move := FighterMovement.new()
+	heavy_move.configure(odrak_data)
+	_check(light_move._air_max_horizontal_speed > heavy_move._air_max_horizontal_speed, "Smaller/lighter fighter gets higher horizontal air mobility")
+	light_move.free()
+	heavy_move.free()
 
 	p1.queue_free()
 	p2.queue_free()

@@ -10,7 +10,6 @@
 [ext_resource type="Resource" path="res://data/moves/direto_basico.tres" id="straight_attack"]
 [ext_resource type="Resource" path="res://data/moves/cruzado_basico.tres" id="hook_attack"]
 [ext_resource type="Resource" path="res://data/moves/crouch_punch.tres" id="crouch_light_attack"]
-[ext_resource type="Resource" path="res://data/moves/crouch_kick.tres" id="crouch_heavy_attack"]
 [ext_resource type="Resource" path="res://data/moves/air_punch.tres" id="air_light_attack"]
 [ext_resource type="Resource" path="res://data/moves/air_kick.tres" id="air_heavy_attack"]
 
@@ -41,15 +40,17 @@ power_multiplier = 1.08
 clinch_power = 1.15
 presentation_scene = ExtResource("5")
 ai_profile = SubResource("TrainerProfile")
-movement_speed = 162.0
+movement_speed = 132.0
 max_health = 112.0
-stamina_recovery_rate = 16.5
+max_stamina = 105.0
+stamina_recovery_rate = 17.5
+stamina_recovery_delay = 0.8
+block_stamina_cost = 8.0
 light_attack = ExtResource("3")
 heavy_attack = ExtResource("4")
 full_muay_thai = true
 straight_attack = ExtResource("straight_attack")
 hook_attack = ExtResource("hook_attack")
 crouch_light_attack = ExtResource("crouch_light_attack")
-crouch_heavy_attack = ExtResource("crouch_heavy_attack")
 air_light_attack = ExtResource("air_light_attack")
 air_heavy_attack = ExtResource("air_heavy_attack")

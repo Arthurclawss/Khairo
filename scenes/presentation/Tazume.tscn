@@ -6,6 +6,15 @@
 [ext_resource type="Texture2D" path="res://art/rivals/tazume_golpes.png" id="StrikeAtlas"]
 [ext_resource type="Script" path="res://scripts/presentation/RivalStrikeAnimation.gd" id="StrikeScript"]
 
+[ext_resource type="Texture2D" path="res://art/rivals/tazume_saltos_socos.png" id="PostureAtlas"]
+[ext_resource type="Script" path="res://scripts/presentation/PostureAttackFrames.gd" id="PostureScript"]
+
+[sub_resource type="Resource" id="PostureAttacks"]
+script = ExtResource("PostureScript")
+sheet = ExtResource("PostureAtlas")
+regions = Array[Rect2i]([Rect2i(85, 45, 250, 368), Rect2i(469, 48, 333, 366), Rect2i(902, 30, 260, 384), Rect2i(69, 437, 244, 405), Rect2i(440, 438, 422, 369), Rect2i(914, 432, 262, 401), Rect2i(74, 856, 252, 375), Rect2i(479, 852, 345, 377), Rect2i(901, 850, 260, 396)])
+anchors = PackedVector2Array(124, 366, 136, 364, 132, 382, 243, 406, 293, 406, 250, 406, 190, 397, 216, 397, 189, 397)
+
 [sub_resource type="Resource" id="Strikes"]
 script = ExtResource("StrikeScript")
 sheet = ExtResource("StrikeAtlas")
@@ -16,6 +25,7 @@ extension = 3.0
 
 [node name="Tazume" type="Node2D"]
 script = ExtResource("rig")
+posture_attacks = SubResource("PostureAttacks")
 strikes = SubResource("Strikes")
 sheet = ExtResource("atlas")
 regions = Array[Rect2i]([Rect2i(123, 12, 212, 416), Rect2i(517, 12, 284, 413), Rect2i(999, 17, 175, 406), Rect2i(1440, 12, 226, 419), Rect2i(64, 453, 326, 419), Rect2i(473, 455, 388, 417), Rect2i(934, 470, 306, 397), Rect2i(1358, 722, 388, 140)])

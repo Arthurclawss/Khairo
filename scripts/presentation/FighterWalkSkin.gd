@@ -101,78 +101,34 @@ func draw_step(gait: FighterPresentation) -> void:
 
 # Articulated crouch at 1:1 torso proportion (no scale.y squash): hips drop
 # while knees fold forward and feet widen naturally on (0, 0).
-func draw_crouch(blend: float, blocking: bool, attack_kind: StringName = &"", progress: float = 0.0) -> void:
+func draw_crouch(blend: float, blocking: bool) -> void:
 	var amount := clampf(blend, 0.0, 1.0)
-	var strike := sin(clampf(progress, 0.0, 1.0) * PI)
-	var hips := Vector2(-0.01, 0.09) * _body_height * amount
-	var lean := (0.05 if blocking else 0.12) * amount
-	if attack_kind == &"crouch_punch":
-		hips.x += 0.05 * _body_height * strike
-		lean += 0.12 * strike
-	elif attack_kind == &"crouch_kick":
-		hips.x += 0.02 * _body_height * strike
-		lean -= 0.12 * strike
-	var feet := [Vector2.ZERO, Vector2.ZERO]
-	if attack_kind == &"crouch_kick":
-		feet[1] = Vector2(0.18 * _body_height * strike, -0.015 * _body_height * strike)
-	var knees := PackedVector2Array()
-	for side in 2:
-		var hip := _hip_centers[side]
-		var ankle := _foot_centers[side]
-		var segment := hip.distance_to(ankle) * 0.52
-		knees.append(_knee(hip + hips, ankle + feet[side], segment, 1.18) - _knee(hip, ankle, segment, KNEE_FLEX_PLANTED))
-	var hip_pivot := (_hip_centers[0] + _hip_centers[1]) * 0.5
-	for i in _vertices.size():
-		var vertex := _rest_vertices[i]
-		var depth := _depth[i]
-		var weight := _weights[i]
-		var upper_fade := 1.0 - smoothstep(0.45, 0.54, depth)
-		var rel := vertex - hip_pivot
-		var rot := (rel.rotated(lean) - rel) * upper_fade
-		var punch_reach := Vector2.ZERO
-		if attack_kind == &"crouch_punch" and upper_fade > 0.01 and weight.y > 0.45 and depth > 0.18:
-			punch_reach.x = 0.11 * _body_height * strike * smoothstep(0.45, 0.85, weight.y) * upper_fade
-		var knee := knees[0].lerp(knees[1], weight.y)
-		var foot: Vector2 = feet[0].lerp(feet[1], weight.y)
-		var leg_offset := hips.lerp(knee, weight.x).lerp(foot, smoothstep(0.74, 0.94, depth))
-		_vertices[i] = vertex + leg_offset + rot + punch_reach
-	polygon = _vertices
+	_draw_posture(Vector2(-0.01, 0.09) * _body_height * amount,
+		(0.05 if blocking else 0.12) * amount, Vector2.ZERO, Vector2.ZERO, 1.18)
 
-# Articulated airborne phases: rising tuck, apex/falling extension, and air attacks.
-func draw_air(velocity_y: float, attack_kind: StringName = &"", progress: float = 0.0) -> void:
-	var rising := clampf(-velocity_y / 650.0, -0.5, 1.0)
-	var tuck := smoothstep(-0.3, 0.9, rising)
-	var strike := sin(clampf(progress, 0.0, 1.0) * PI)
-	var lean := lerpf(-0.04, 0.12, tuck)
-	var hips := Vector2(0.0, lerpf(0.02, -0.03, tuck)) * _body_height
-	var feet := [
-		Vector2(-0.04, lerpf(-0.03, -0.16, tuck)) * _body_height,
-		Vector2(0.06, lerpf(-0.04, -0.19, tuck)) * _body_height,
-	]
-	if attack_kind == &"air_kick":
-		lean -= 0.16 * strike
-		feet[1] = Vector2(0.24 * _body_height * strike, -0.10 * _body_height)
-	elif attack_kind == &"air_punch":
-		lean += 0.10 * strike
+func draw_air(velocity_y: float) -> void:
+	# Gather the feet around the middle of the jump, before extending for the floor.
+	var gather := smoothstep(-760.0, -320.0, velocity_y) * (1.0 - smoothstep(80.0, 690.0, velocity_y))
+	_draw_posture(Vector2(-0.012, -0.015) * _body_height * gather, 0.095 * gather,
+		Vector2(0.022, -0.064) * _body_height * gather, Vector2(0.018, -0.093) * _body_height * gather, 1.05)
+
+func _draw_posture(hips: Vector2, lean: float, rear_offset: Vector2, lead_offset: Vector2, flex_limit: float) -> void:
+	var feet := [rear_offset, lead_offset]
 	var knees := PackedVector2Array()
 	for side in 2:
 		var hip := _hip_centers[side]
 		var ankle := _foot_centers[side]
-		var segment := hip.distance_to(ankle) * 0.53
-		knees.append(_knee(hip + hips, ankle + feet[side], segment, 1.48) - _knee(hip, ankle, segment, KNEE_FLEX_PLANTED))
+		var segment := hip.distance_to(ankle) * 0.516
+		knees.append(_knee(hip + hips, ankle + feet[side], segment, flex_limit) - _knee(hip, ankle, segment))
 	var hip_pivot := (_hip_centers[0] + _hip_centers[1]) * 0.5
 	for i in _vertices.size():
 		var vertex := _rest_vertices[i]
 		var depth := _depth[i]
 		var weight := _weights[i]
+		var relative := vertex - hip_pivot
 		var upper_fade := 1.0 - smoothstep(0.45, 0.54, depth)
-		var rel := vertex - hip_pivot
-		var rot := (rel.rotated(lean) - rel) * upper_fade
-		var punch_reach := Vector2.ZERO
-		if attack_kind == &"air_punch" and upper_fade > 0.01 and weight.y > 0.45 and depth > 0.18:
-			punch_reach.x = 0.12 * _body_height * strike * smoothstep(0.45, 0.85, weight.y) * upper_fade
 		var knee := knees[0].lerp(knees[1], weight.y)
-		var foot: Vector2 = feet[0].lerp(feet[1], weight.y)
+		var foot := rear_offset.lerp(lead_offset, weight.y)
 		var leg_offset := hips.lerp(knee, weight.x).lerp(foot, smoothstep(0.74, 0.94, depth))
-		_vertices[i] = vertex + leg_offset + rot + punch_reach
+		_vertices[i] = vertex + leg_offset + (relative.rotated(lean) - relative) * upper_fade
 	polygon = _vertices

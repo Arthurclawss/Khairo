@@ -98,8 +98,7 @@ func sample(delta: float, intent: FighterIntent) -> void:
 
 	if _policy == null and _fighter.fsm.current_state == FighterFSM.State.CROUCHING:
 		intent.crouch_held = _fighter.is_grounded()
-		intent.heavy_pressed = randf() < 0.65
-		intent.light_pressed = not intent.heavy_pressed
+		intent.light_pressed = true
 		return
 
 	_decision_time -= delta
@@ -112,14 +111,15 @@ func sample(delta: float, intent: FighterIntent) -> void:
 	var spacing := absf(_observed[0])
 	var inside_preferred_range := spacing >= _profile.preferred_distance.x and spacing <= _profile.preferred_distance.y
 	var seeks_clinch := _profile.style == RivalAIProfile.Style.CLINCH
-	if _external_action < 0 and _policy == null and (seeks_clinch or (_fighter.character_data.full_muay_thai and inside_preferred_range)) and _fighter.clinch != null:
+	var is_ranger := _profile.style == RivalAIProfile.Style.RANGE
+	if _external_action < 0 and _policy == null and (seeks_clinch or (not is_ranger and _fighter.character_data.full_muay_thai and inside_preferred_range)) and _fighter.clinch != null:
 		var grab_chance := 0.48 if seeks_clinch else (0.04 + 0.02 * float(_effective_tier() - 1))
 		if _fighter.fsm.current_state == FighterFSM.State.NEUTRAL and _fighter.clinch.can_grab(_fighter, target) and randf() < grab_chance:
 			intent.clinch_pressed = true
 			return
 	if _policy == null and _try_tactical_read(target, legal, intent):
 		return
-	if _policy == null and _fighter.character_data.full_muay_thai and inside_preferred_range and Action.LIGHT in legal and randf() < 0.07:
+	if _policy == null and not is_ranger and _fighter.character_data.full_muay_thai and inside_preferred_range and Action.LIGHT in legal and randf() < 0.07:
 		if randf() < 0.4:
 			intent.jump_pressed = true
 			_pending_air_attack = true
@@ -275,12 +275,22 @@ func _try_tactical_read(target: FighterBase, legal: PackedInt32Array, intent: Fi
 
 	# 1. Anti-air guard/check when opponent jumps in close
 	if not target.is_grounded() and distance < 135.0 and tier >= 2:
-		if randf() < (0.35 + 0.08 * float(tier - 1)):
+		if randf() < (0.35 + 0.10 * float(tier - 1)):
 			if Action.HEAVY in legal and distance <= _fighter.get_move_reach(_fighter.character_data.heavy_attack) + 8.0 and randf() < 0.45:
 				intent.heavy_pressed = true
 			else:
 				_held_action = Action.GUARD
 				intent.guard_held = true
+			return true
+
+	# 1b. Active guard against incoming attacks (stands or crouches to match threat)
+	if target_phase in [FighterCombat.Phase.STARTUP, FighterCombat.Phase.ACTIVE] and distance <= _profile.preferred_distance.y + 28.0:
+		var guard_prob := 0.14 + 0.12 * float(tier - 1)
+		if randf() < guard_prob:
+			_held_action = Action.GUARD
+			intent.guard_held = true
+			if target.is_crouching() and tier >= 3:
+				intent.crouch_held = true
 			return true
 
 	# 2. Stamina conservation: back off or guard briefly when depleted
@@ -296,7 +306,7 @@ func _try_tactical_read(target: FighterBase, legal: PackedInt32Array, intent: Fi
 
 	# 3. Mixups against a blocking opponent (low sweep vs standing block, overhead jump vs crouch block)
 	if target.is_blocking() and distance <= _profile.preferred_distance.y + 6.0 and tier >= 2:
-		var mixup_chance := 0.18 + 0.09 * float(tier - 2)
+		var mixup_chance := 0.24 + 0.10 * float(tier - 2)
 		if randf() < mixup_chance:
 			if target.is_crouching() and tier >= 3 and _fighter.character_data.full_muay_thai:
 				intent.jump_pressed = true
@@ -307,7 +317,7 @@ func _try_tactical_read(target: FighterBase, legal: PackedInt32Array, intent: Fi
 				return true
 
 	# 4. Immediate whiff/recovery punish for higher tiers
-	if exposed and tier >= 3 and randf() < (0.35 + 0.11 * float(tier - 3)):
+	if exposed and tier >= 2 and randf() < (0.30 + 0.15 * float(tier - 2)):
 		for action in [Action.TECHNIQUE_1, Action.TECHNIQUE_2, Action.TECHNIQUE_3, Action.HEAVY, Action.LIGHT]:
 			if action in legal:
 				var move := _move_for_action(action)
@@ -355,6 +365,10 @@ func _choose_by_style(legal: PackedInt32Array) -> int:
 		if move != null and move.action_kind == FighterMoveData.ActionKind.STRIKE and distance <= _fighter.get_move_reach(move) + move.step_distance:
 			in_range.append(action)
 	if in_range.is_empty():
+		if _profile.style == RivalAIProfile.Style.RANGE:
+			if distance < _profile.preferred_distance.y - 12.0 and can_retreat:
+				return Action.RETREAT
+			return Action.WAIT
 		return Action.ADVANCE if _fighter.resources.current_stamina > 20.0 else Action.WAIT
 	if _profile.style == RivalAIProfile.Style.COUNTER and not exposed and randf() < 0.73:
 		return Action.WAIT

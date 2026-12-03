@@ -91,7 +91,7 @@ func _punches() -> void:
 			await frames(1)
 		check(seen.erase("contact") and seen.size() == 6, "Six unique punch frames " + move.display_name)
 		check(hits == [&"hit"] and rival.resources.current_health == rival.resources.max_health - move.damage, "One contact " + move.display_name)
-		check(not sprite.visible and player.presentation.art_root.visible, "Guard resumes after punch")
+		check(not sprite.visible and player.presentation.sprite.visible, "Guard resumes after punch")
 		var hud_button := arena.hud.get_node(buttons[button]) as Button
 		check(hud_button.is_visible_in_tree() and hud_button.text.contains(move.display_name.to_upper()), "Visible named button for " + move.display_name)
 		hud_button.pressed.emit()

@@ -17,7 +17,7 @@ const PUNCH_BOUNDS := {
 }
 const PUNCH_ATLASES := {
 	&"jab_basico": JAB, &"direto_basico": CROSS, &"direto_de_ruptura": CROSS,
-	&"cruzado_basico": HOOK, &"cruzado_curto": HOOK,
+	&"cruzado_basico": HOOK, &"cruzado_curto": HOOK, &"contra_golpe": CROSS,
 }
 
 # Atlas, row and floor anchors measured in each cell.
@@ -63,6 +63,8 @@ func select_pose(state: FighterFSM.State, progress: float, move: FighterMoveData
 				return true
 			if id == &"cotovelo_de_entrada":
 				id = &"cotovelada_horizontal"
+			elif id == &"teep_traseiro":
+				id = &"teep_de_contencao"
 			elif id == &"joelhada_de_pressao":
 				id = &"joelhada_de_entrada"
 			if state == FighterFSM.State.ATTACK_ACTIVE:

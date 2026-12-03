@@ -6,6 +6,15 @@
 [ext_resource type="Texture2D" path="res://art/rivals/varkai_golpes.png" id="StrikeAtlas"]
 [ext_resource type="Script" path="res://scripts/presentation/RivalStrikeAnimation.gd" id="StrikeScript"]
 
+[ext_resource type="Texture2D" path="res://art/rivals/varkai_saltos_socos.png" id="PostureAtlas"]
+[ext_resource type="Script" path="res://scripts/presentation/PostureAttackFrames.gd" id="PostureScript"]
+
+[sub_resource type="Resource" id="PostureAttacks"]
+script = ExtResource("PostureScript")
+sheet = ExtResource("PostureAtlas")
+regions = Array[Rect2i]([Rect2i(87, 82, 267, 318), Rect2i(465, 78, 352, 323), Rect2i(879, 56, 273, 345), Rect2i(79, 429, 225, 388), Rect2i(432, 436, 377, 343), Rect2i(891, 431, 214, 392), Rect2i(74, 849, 270, 381), Rect2i(435, 844, 360, 386), Rect2i(858, 843, 288, 390)])
+anchors = PackedVector2Array(133, 316, 132, 321, 136, 343, 270, 393, 263, 393, 255, 393, 252, 391, 246, 391, 278, 391)
+
 [sub_resource type="Resource" id="Strikes"]
 script = ExtResource("StrikeScript")
 sheet = ExtResource("StrikeAtlas")
@@ -16,6 +25,7 @@ extension = 7.0
 
 [node name="Varkai" type="Node2D"]
 script = ExtResource("rig")
+posture_attacks = SubResource("PostureAttacks")
 strikes = SubResource("Strikes")
 sheet = ExtResource("atlas")
 regions = Array[Rect2i]([Rect2i(98, 11, 233, 429), Rect2i(498, 26, 323, 414), Rect2i(988, 13, 205, 427), Rect2i(1428, 20, 221, 421), Rect2i(67, 460, 358, 420), Rect2i(503, 459, 312, 421), Rect2i(950, 461, 279, 422), Rect2i(1325, 648, 426, 230)])

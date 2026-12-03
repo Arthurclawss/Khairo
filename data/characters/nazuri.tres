@@ -14,7 +14,6 @@
 [ext_resource type="Resource" path="res://data/moves/direto_basico.tres" id="straight_attack"]
 [ext_resource type="Resource" path="res://data/moves/cruzado_basico.tres" id="hook_attack"]
 [ext_resource type="Resource" path="res://data/moves/crouch_punch.tres" id="crouch_light_attack"]
-[ext_resource type="Resource" path="res://data/moves/crouch_kick.tres" id="crouch_heavy_attack"]
 [ext_resource type="Resource" path="res://data/moves/air_punch.tres" id="air_light_attack"]
 [ext_resource type="Resource" path="res://data/moves/air_kick.tres" id="air_heavy_attack"]
 
@@ -40,18 +39,20 @@ base_color = Color(0.68, 0.36, 0.62, 1)
 body_size = Vector2(64, 180)
 height_factor = 0.96
 weight_factor = 0.92
-power_multiplier = 0.94
-clinch_power = 1.15
+power_multiplier = 1.02
+clinch_power = 1.18
 ai_profile = SubResource("RivalProfile")
-movement_speed = 196.0
-max_health = 94.0
-stamina_recovery_rate = 20.5
+movement_speed = 168.0
+max_health = 98.0
+max_stamina = 105.0
+stamina_recovery_rate = 21.5
+stamina_recovery_delay = 0.4
+block_stamina_cost = 5.8
 light_attack = ExtResource("3_light")
 heavy_attack = ExtResource("4_heavy")
 full_muay_thai = true
 straight_attack = ExtResource("straight_attack")
 hook_attack = ExtResource("hook_attack")
 crouch_light_attack = ExtResource("crouch_light_attack")
-crouch_heavy_attack = ExtResource("crouch_heavy_attack")
 air_light_attack = ExtResource("air_light_attack")
 air_heavy_attack = ExtResource("air_heavy_attack")

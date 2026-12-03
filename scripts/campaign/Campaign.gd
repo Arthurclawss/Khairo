@@ -129,9 +129,11 @@ func _show_preparation() -> void:
 		_start_button.text = "Lutar"
 
 	var player := progress.player_for_bout()
-	_stats_label.text = "Nível %d   ·   %d XP   ·   Vida %d   ·   Estamina %d   ·   %d ponto(s) de treino" % [
+	_stats_label.text = "Nível %d   ·   %d XP   ·   Vida %d   ·   Mana %d   ·   Força %d%%   ·   Vel. %d   ·   %d ponto(s)" % [
 		progress.level(), (progress.level() - 1) * CampaignProgress.XP_PER_LEVEL,
-		player.max_health, player.max_stamina, progress.available_points(),
+		int(player.max_health), int(player.max_stamina),
+		int(roundf(player.power_multiplier * 100.0)), int(roundf(player.movement_speed)),
+		progress.available_points(),
 	]
 	_notice.text = _save_error
 	_notice.visible = not _save_error.is_empty()
@@ -279,12 +281,17 @@ func _start_bout(index: int) -> void:
 		rival = rival.duplicate() as FighterCharacterData
 		var scaled_ai := rival.ai_profile.duplicate() as RivalAIProfile
 		var tier := clampi(index + 1, 1, 6)
+		var step := float(tier - 1)
 		scaled_ai.difficulty_tier = maxi(scaled_ai.difficulty_tier, tier)
-		scaled_ai.reaction_delay = maxf(0.08, scaled_ai.reaction_delay * (1.0 - 0.08 * float(tier - 1)))
-		scaled_ai.decision_interval = maxf(0.09, scaled_ai.decision_interval * (1.0 - 0.07 * float(tier - 1)))
-		scaled_ai.dodge_chance = minf(0.65, scaled_ai.dodge_chance + 0.05 * float(tier - 1))
-		scaled_ai.sequence_limit = mini(4, scaled_ai.sequence_limit + (1 if tier >= 4 else 0))
+		scaled_ai.reaction_delay = maxf(0.08, scaled_ai.reaction_delay * (1.0 - 0.12 * step))
+		scaled_ai.decision_interval = maxf(0.09, scaled_ai.decision_interval * (1.0 - 0.10 * step))
+		scaled_ai.sequence_pause = maxf(0.08, scaled_ai.sequence_pause * (1.0 - 0.11 * step))
+		scaled_ai.dodge_chance = minf(0.68, scaled_ai.dodge_chance + 0.07 * step)
+		scaled_ai.sequence_limit = clampi(scaled_ai.sequence_limit + (1 if tier >= 3 else 0) + (1 if tier >= 5 else 0), 1, 4)
 		rival.ai_profile = scaled_ai
+		rival.max_health = roundf(rival.max_health * (1.0 + 0.06 * step))
+		rival.power_multiplier *= (1.0 + 0.04 * step)
+		rival.stamina_recovery_rate *= (1.0 + 0.05 * step)
 	arena.configure_match(progress.player_for_bout(), rival, progress.loadout_for_bout(), encounter.visual_scale)
 	_enter_arena(encounter.title)
 
@@ -470,8 +477,8 @@ func _summary_for_character(character: FighterCharacterData, is_player: bool) ->
 	if character == null:
 		return ""
 	var style := "Muay Thai" if character.character_id == &"khairo" else (character.ai_profile.style_name if character.ai_profile != null else "Lutador")
-	var hp := progress.player_for_bout().max_health if (is_player and character.character_id == &"khairo") else character.max_health
-	var stam := progress.player_for_bout().max_stamina if (is_player and character.character_id == &"khairo") else character.max_stamina
+	var hp := character.max_health
+	var stam := character.max_stamina
 	var moves := PackedStringArray()
 	if is_player and character.character_id == &"khairo":
 		for m in progress.loadout_for_bout():
@@ -484,7 +491,7 @@ func _summary_for_character(character: FighterCharacterData, is_player: bool) ->
 			if m != null:
 				moves.append(m.display_name)
 	var tech_line := "Técnicas: " + (", ".join(moves) if not moves.is_empty() else "Golpes básicos")
-	return "%s  ·  Vida %d  ·  Estamina %d\n%s" % [style, int(hp), int(stam), tech_line]
+	return "%s  ·  Vida %d  ·  Mana %d\n%s" % [style, int(hp), int(stam), tech_line]
 
 func _scale_for_character(character: FighterCharacterData) -> float:
 	if character == null:
@@ -508,20 +515,23 @@ func _start_free_match() -> void:
 	var stage_backdrop := _stage_picker.get_selected_metadata() as Texture2D
 	if stage_backdrop != null:
 		arena.set_backdrop(stage_backdrop)
-	var p_data := progress.player_for_bout() if selected_player.character_id == &"khairo" else selected_player.duplicate() as FighterCharacterData
+	var p_data := selected_player.duplicate() as FighterCharacterData
 	var p_loadout: Array[FighterMoveData] = []
 	if selected_player.character_id == &"khairo":
+		if data.basic_jab != null:
+			p_data.light_attack = data.basic_jab
 		p_loadout = progress.loadout_for_bout()
 	var r_data := selected_opponent.duplicate() as FighterCharacterData
 	if r_data.ai_profile == null:
 		var ai := RivalAIProfile.new()
 		ai.style_name = "Muay Thai"
 		ai.preferred_distance = Vector2(65, 94)
-		ai.reaction_delay = 0.22
-		ai.decision_interval = 0.16
+		ai.reaction_delay = 0.18
+		ai.decision_interval = 0.14
 		ai.heavy_preference = 0.45
-		ai.sequence_limit = 2
-		ai.dodge_chance = 0.25
+		ai.sequence_limit = 3
+		ai.dodge_chance = 0.35
+		ai.difficulty_tier = 4
 		r_data.ai_profile = ai
 		if r_data.rival_techniques.is_empty():
 			for tech_path in [
@@ -532,6 +542,14 @@ func _start_free_match() -> void:
 				var tech := load(tech_path) as FighterMoveData
 				if tech != null:
 					r_data.rival_techniques.append(tech)
+	else:
+		var balanced_ai := r_data.ai_profile.duplicate() as RivalAIProfile
+		balanced_ai.difficulty_tier = 4
+		balanced_ai.reaction_delay = clampf(balanced_ai.reaction_delay * 0.80, 0.14, 0.24)
+		balanced_ai.decision_interval = clampf(balanced_ai.decision_interval * 0.82, 0.12, 0.20)
+		balanced_ai.dodge_chance = clampf(maxf(balanced_ai.dodge_chance, 0.28), 0.28, 0.45)
+		balanced_ai.sequence_limit = maxi(balanced_ai.sequence_limit, 2)
+		r_data.ai_profile = balanced_ai
 	arena.configure_match(p_data, r_data, p_loadout, _scale_for_character(r_data), _scale_for_character(p_data))
 	_enter_arena("Luta livre · %s vs %s" % [p_data.display_name, r_data.display_name])
 

@@ -251,6 +251,15 @@ func _test_cutscenes() -> void:
 	for encounter in DATA.encounters:
 		var lines: Array[Dictionary] = CampaignCutscenesScript.pre_fight_lines(encounter, DATA.player)
 		_check(not lines.is_empty(), "Cutscene pré-luta existe para %s" % encounter.encounter_id)
+		if encounter.encounter_id != &"prologo":
+			var has_anime_scene := false
+			for entry in lines:
+				if entry.get("scene_image") != null:
+					has_anime_scene = true
+					break
+			_check(has_anime_scene, "Cena anime pré-luta configurada para %s" % encounter.encounter_id)
+	var epilogue: Array[Dictionary] = CampaignCutscenesScript.post_fight_lines(DATA.encounters[5], true, DATA.player)
+	_check(not epilogue.is_empty() and epilogue[0].get("scene_image") == CampaignCutscenesScript.EPILOGO_IRMAOS, "Epílogo anime configurado para a revanche")
 	var cutscene_save := _save_path + ".cutscene"
 	var campaign := SCENE.instantiate() as Campaign
 	campaign.save_path = cutscene_save
@@ -279,6 +288,10 @@ func _test_cutscenes() -> void:
 	overlay.advance()
 	overlay.advance()
 	_check(overlay.current_speaker_name() == "Názuri" and overlay.current_text().contains("Baixou a guarda"), "Cutscene mostra a virada de Názuri após derrota dele no jogo")
+	_check(overlay._backdrop.texture == CampaignCutscenesScript.VIRADA_1, "Quadro 1 estilo anime da virada aparece na tela")
+	overlay.advance()
+	overlay.advance()
+	_check(overlay._backdrop.texture == CampaignCutscenesScript.VIRADA_2, "Quadro 2 estilo anime da virada (queda de Khairo) aparece na tela")
 	overlay.skip()
 	await process_frame
 	_check(not overlay.visible and campaign.get_node("%Preparation").visible, "Fim da cutscene pós-luta retorna à preparação")

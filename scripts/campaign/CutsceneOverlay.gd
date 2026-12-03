@@ -6,6 +6,7 @@ signal finished
 var _lines: Array[Dictionary] = []
 var _index: int = 0
 var _portrait_resolver: Callable
+var _default_backdrop: Texture2D
 var _char_progress: float = 0.0
 var _full_text: String = ""
 var _typing: bool = false
@@ -147,7 +148,9 @@ func play(title: String, backdrop: Texture2D, lines: Array[Dictionary], portrait
 		return
 	focus_mode = Control.FOCUS_ALL
 	_stage_label.text = title
+	_default_backdrop = backdrop
 	_backdrop.texture = backdrop
+	_backdrop.scale = Vector2.ONE
 	_lines = lines
 	_portrait_resolver = portrait_resolver
 	_index = 0
@@ -220,9 +223,10 @@ func _show_line(idx: int) -> void:
 	_char_progress = 0.0
 	_typing = true
 
+	var scene_image := entry.get("scene_image") as Texture2D
 	var char_data := entry.get("character") as FighterCharacterData
 	var tex: Texture2D = null
-	if char_data != null and _portrait_resolver.is_valid():
+	if scene_image == null and char_data != null and _portrait_resolver.is_valid():
 		tex = _portrait_resolver.call(char_data) as Texture2D
 	_speaker_portrait.texture = tex
 	_speaker_portrait.visible = tex != null
@@ -230,13 +234,24 @@ func _show_line(idx: int) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_tween = create_tween()
-	_speaker_portrait.modulate.a = 0.0
-	_speaker_portrait.offset_left = -260.0
-	_speaker_portrait.offset_right = 16.0
-	_tween.parallel().tween_property(_speaker_portrait, "modulate:a", 1.0, 0.16)
-	_tween.parallel().tween_property(_speaker_portrait, "offset_left", -300.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_tween.parallel().tween_property(_speaker_portrait, "offset_right", -24.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	if scene_image != null:
+		_backdrop.texture = scene_image
+		_scrim.color.a = 0.14
+		_backdrop.pivot_offset = _backdrop.size * 0.5
+		_backdrop.scale = Vector2.ONE
+		_tween.parallel().tween_property(_backdrop, "scale", Vector2(1.06, 1.06), 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	else:
+		_backdrop.texture = _default_backdrop
+		_backdrop.scale = Vector2.ONE
+		_scrim.color.a = 0.45
+		_speaker_portrait.modulate.a = 0.0
+		_speaker_portrait.offset_left = -260.0
+		_speaker_portrait.offset_right = 16.0
+		_tween.parallel().tween_property(_speaker_portrait, "modulate:a", 1.0, 0.16)
+		_tween.parallel().tween_property(_speaker_portrait, "offset_left", -300.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_tween.parallel().tween_property(_speaker_portrait, "offset_right", -24.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	if entry.get("cue", &"") == &"turnaround":
-		_flash.color.a = 0.72
-		_tween.parallel().tween_property(_flash, "color:a", 0.0, 0.42)
+		_flash.color.a = 0.78
+		_tween.parallel().tween_property(_flash, "color:a", 0.0, 0.45)
