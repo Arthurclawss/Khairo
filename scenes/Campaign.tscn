@@ -56,119 +56,229 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 
 [node name="Panel" type="PanelContainer" parent="Interface/Preparation/Center"]
-custom_minimum_size = Vector2(630, 0)
+custom_minimum_size = Vector2(980, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("PreparationPanel")
 
 [node name="Content" type="VBoxContainer" parent="Interface/Preparation/Center/Panel"]
 layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="Interface/Preparation/Center/Panel/Content"]
+layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Interface/Preparation/Center/Panel/Content"]
+[node name="TitleBox" type="VBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Header"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.99, 0.77, 0.57, 1)
-theme_override_font_sizes/font_size = 30
-text = "Khairo — Menu Principal"
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
 
-[node name="Encounter" type="Label" parent="Interface/Preparation/Center/Panel/Content"]
+[node name="Title" type="Label" parent="Interface/Preparation/Center/Panel/Content/Header/TitleBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.77, 0.45, 1)
+theme_override_font_sizes/font_size = 32
+text = "KHAIRO"
+
+[node name="Subtitle" type="Label" parent="Interface/Preparation/Center/Panel/Content/Header/TitleBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.80, 0.86, 1)
+theme_override_font_sizes/font_size = 13
+text = "Muay Thai Tático  ·  Modo História, Academia & Luta Livre"
+
+[node name="CommandsBtn" type="Button" parent="Interface/Preparation/Center/Panel/Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 38)
+layout_mode = 2
+focus_mode = 0
+text = "Comandos [F11]"
+
+[node name="ResetProgress" type="Button" parent="Interface/Preparation/Center/Panel/Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 38)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.96, 0.56, 0.52, 1)
+text = "Reiniciar"
+
+[node name="HeaderSep" type="HSeparator" parent="Interface/Preparation/Center/Panel/Content"]
+layout_mode = 2
+
+[node name="Columns" type="HBoxContainer" parent="Interface/Preparation/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="LeftCol" type="VBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.15
+theme_override_constants/separation = 10
+
+[node name="Encounter" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.99, 0.82, 0.52, 1)
+theme_override_font_sizes/font_size = 19
 
-[node name="StoryTrackTitle" type="Label" parent="Interface/Preparation/Center/Panel/Content"]
+[node name="HeroMatchup" type="PanelContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol"]
 layout_mode = 2
-text = "Modo História — Fases"
 
-[node name="StoryTrack" type="GridContainer" parent="Interface/Preparation/Center/Panel/Content"]
+[node name="MatchupMargin" type="MarginContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol/HeroMatchup"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="MatchupRow" type="HBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol/HeroMatchup/MatchupMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="HeroPlayerPortrait" type="TextureRect" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol/HeroMatchup/MatchupMargin/MatchupRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 128)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeroVsLabel" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol/HeroMatchup/MatchupMargin/MatchupRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.65, 0.28, 1)
+theme_override_font_sizes/font_size = 24
+text = "VS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HeroRivalPortrait" type="TextureRect" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol/HeroMatchup/MatchupMargin/MatchupRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 128)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+flip_h = true
+
+[node name="Introduction" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol"]
+autowrap_mode = 3
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.88, 0.92, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="StoryTrackTitle" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.52, 1)
+theme_override_font_sizes/font_size = 14
+text = "Trilha da Campanha (6 Fases)"
+
+[node name="StoryTrack" type="GridContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 6
-columns = 3
+columns = 2
 
-[node name="Stats" type="Label" parent="Interface/Preparation/Center/Panel/Content"]
-unique_name_in_owner = true
+[node name="RightCol" type="VBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Columns"]
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
 
-[node name="Introduction" type="Label" parent="Interface/Preparation/Center/Panel/Content"]
+[node name="StatsTitle" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.52, 1)
+theme_override_font_sizes/font_size = 14
+text = "Status do Khairo"
+
+[node name="Stats" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
+unique_name_in_owner = true
 autowrap_mode = 3
-unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+
+[node name="Divider" type="HSeparator" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
 layout_mode = 2
 
-[node name="Divider" type="HSeparator" parent="Interface/Preparation/Center/Panel/Content"]
+[node name="TechniquesTitle" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.52, 1)
+theme_override_font_sizes/font_size = 14
+text = "Habilidades Equipadas (Teclas 1, 2 e 3)"
 
-[node name="TechniquesTitle" type="Label" parent="Interface/Preparation/Center/Panel/Content"]
-layout_mode = 2
-text = "Técnicas equipadas"
-
-[node name="Loadout" type="VBoxContainer" parent="Interface/Preparation/Center/Panel/Content"]
+[node name="Loadout" type="VBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="TrainingTitle" type="Label" parent="Interface/Preparation/Center/Panel/Content"]
+[node name="TrainingTitle" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
+visible = false
 layout_mode = 2
 text = "Academia"
 
-[node name="Training" type="HBoxContainer" parent="Interface/Preparation/Center/Panel/Content"]
+[node name="Training" type="HBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
+visible = false
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="TrainHealth" type="Button" parent="Interface/Preparation/Center/Panel/Content/Training"]
+[node name="TrainHealth" type="Button" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol/Training"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "+5 vida"
 
-[node name="TrainStamina" type="Button" parent="Interface/Preparation/Center/Panel/Content/Training"]
+[node name="TrainStamina" type="Button" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol/Training"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "+5 estamina"
 
-[node name="TrainMove" type="OptionButton" parent="Interface/Preparation/Center/Panel/Content/Training"]
+[node name="TrainMove" type="OptionButton" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol/Training"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="TrainCost" type="Button" parent="Interface/Preparation/Center/Panel/Content/Training"]
+[node name="TrainCost" type="Button" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol/Training"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "−1 custo"
 
-[node name="Notice" type="Label" parent="Interface/Preparation/Center/Panel/Content"]
+[node name="Notice" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.70, 0.51, 1)
 
-[node name="Actions" type="HBoxContainer" parent="Interface/Preparation/Center/Panel/Content"]
+[node name="ActionsSpacer" type="Control" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
 layout_mode = 2
-theme_override_constants/separation = 8
+size_flags_vertical = 3
 
-[node name="Start" type="Button" parent="Interface/Preparation/Center/Panel/Content/Actions"]
+[node name="Start" type="Button" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.85, 0.58, 1)
+theme_override_font_sizes/font_size = 18
+text = "▶  Modo História · Lutar"
+
+[node name="Actions" type="HBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Practice" type="Button" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.99, 0.77, 0.57, 1)
-text = "Modo História · Lutar"
+text = "Treinador & Academia"
 
-[node name="FreeMatch" type="Button" parent="Interface/Preparation/Center/Panel/Content/Actions"]
+[node name="FreeMatch" type="Button" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Luta Livre"
 
-[node name="Practice" type="Button" parent="Interface/Preparation/Center/Panel/Content/Actions"]
-unique_name_in_owner = true
+[node name="FooterHint" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
 layout_mode = 2
-text = "Treinador"
-
-[node name="ResetProgress" type="Button" parent="Interface/Preparation/Center/Panel/Content/Actions"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.56, 0.52, 1)
-text = "Reiniciar"
+theme_override_colors/font_color = Color(0.62, 0.67, 0.74, 1)
+theme_override_font_sizes/font_size = 12
+text = "Dica: Aperte F11 a qualquer momento para ver os comandos."
+horizontal_alignment = 1
 
 [node name="ResetConfirmDialog" type="ConfirmationDialog" parent="Interface"]
 unique_name_in_owner = true
@@ -474,3 +584,66 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("5_cutscene")
+
+[node name="CommandsOverlay" type="ColorRect" parent="Interface"]
+unique_name_in_owner = true
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.06, 0.78)
+
+[node name="Center" type="CenterContainer" parent="Interface/CommandsOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Interface/CommandsOverlay/Center"]
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("PreparationPanel")
+
+[node name="Layout" type="VBoxContainer" parent="Interface/CommandsOverlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Interface/CommandsOverlay/Center/Panel/Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.77, 0.45, 1)
+theme_override_font_sizes/font_size = 24
+text = "COMANDOS DO JOGO"
+horizontal_alignment = 1
+
+[node name="Body" type="Label" parent="Interface/CommandsOverlay/Center/Panel/Layout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Movimentação:  ← / → ou A / D   ·   Pular: ↑ / W   ·   Agachar: ↓ / S
+Defesa:  X (em pé ou agachado)   ·   Clinch: H (pressione rápido para dominar)
+
+Golpes Básicos:
+  Z  ·  Jab (rápido, baixo custo)
+  V  ·  Direto (médio alcance)
+  B  ·  Cruzado (forte, curto alcance)
+  C  ·  Chute / Chute Aéreo
+
+Habilidades Extras:
+  1 · 2 · 3  ·  Dispara as técnicas equipadas do lutador
+
+Atalhos Gerais:
+  F11  ·  Abrir/fechar esta tela de comandos a qualquer momento
+  Esc  ·  Pausar / Visitar Academia / Pular Cutscene"
+autowrap_mode = 2
+
+[node name="CloseCommandsOverlay" type="Button" parent="Interface/CommandsOverlay/Center/Panel/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+focus_mode = 0
+text = "Fechar [F11 / Esc]"

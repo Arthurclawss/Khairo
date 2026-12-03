@@ -30,7 +30,7 @@ var _commands_open: bool = false
 const _COMBAT_ACTIONS := [
 	&"move_left", &"move_right", &"jump", &"crouch", &"block",
 	&"attack", &"straight", &"hook", &"kick", &"clinch",
-	&"technique_1", &"technique_2", &"technique_3", &"technique_next",
+	&"technique_1", &"technique_2", &"technique_3",
 ]
 
 func _ready() -> void:
@@ -52,7 +52,7 @@ func _exit_tree() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
-		if key.keycode == KEY_F1:
+		if key.keycode == KEY_F11 or key.keycode == KEY_F1:
 			_toggle_commands()
 			get_viewport().set_input_as_handled()
 		elif key.keycode == KEY_ESCAPE and _commands_open:
@@ -175,20 +175,11 @@ func _update_techniques() -> void:
 			$ObjectiveLabel.text = ""
 		return
 	_showing_clinch = false
-	var count := _campaign_fighter.technique_loadout.size()
-	if count > 3:
-		$ObjectiveLabel.text = "%s  ·  Q · Técnicas %d/%d" % [
-			_encounter_title,
-			_campaign_fighter.technique_page + 1,
-			ceili(count / 3.0),
-		]
-	else:
-		$ObjectiveLabel.text = _encounter_title
+	$ObjectiveLabel.text = _encounter_title
 
 func _refresh_skill_slots(fighter: FighterBase) -> void:
 	if skill_slots_box == null:
 		return
-	var first := fighter.technique_page * 3 if fighter != null else 0
 	var loadout_size := fighter.technique_loadout.size() if fighter != null else 0
 	for i in 3:
 		var slot_panel := skill_slots_box.get_child(i) as PanelContainer
@@ -197,7 +188,7 @@ func _refresh_skill_slots(fighter: FighterBase) -> void:
 		var label := slot_panel.get_node_or_null("Label") as Label
 		if label == null:
 			continue
-		var move: FighterMoveData = fighter.get_technique(first + i) if fighter != null else null
+		var move: FighterMoveData = fighter.get_technique(i) if fighter != null else null
 		var border := Color(0.28, 0.32, 0.40, 0.85)
 		var bg := Color(0.08, 0.10, 0.14, 0.82)
 		if move == null:

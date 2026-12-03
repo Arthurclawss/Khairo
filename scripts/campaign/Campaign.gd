@@ -56,6 +56,9 @@ var _is_free_match: bool = false
 var _suspended_bout: CombatArena
 var _suspended_process_mode: ProcessMode
 @onready var _cutscene: Control = %CutsceneOverlay
+@onready var _commands_overlay: ColorRect = %CommandsOverlay
+@onready var _hero_player_portrait: TextureRect = %HeroPlayerPortrait
+@onready var _hero_rival_portrait: TextureRect = %HeroRivalPortrait
 var _cutscene_callback: Callable
 
 func _ready() -> void:
@@ -64,6 +67,9 @@ func _ready() -> void:
 	if load_error != OK and load_error != ERR_FILE_NOT_FOUND:
 		_save_error = "Não foi possível carregar o progresso salvo."
 	_cutscene.finished.connect(_on_cutscene_finished)
+	%CommandsBtn.pressed.connect(_toggle_commands_overlay)
+	%CloseCommandsOverlay.pressed.connect(_close_commands_overlay)
+	_apply_menu_styles()
 	_start_button.pressed.connect(_start_encounter)
 	_reset_button.pressed.connect(func() -> void: _reset_dialog.popup_centered())
 	_reset_dialog.confirmed.connect(_confirm_reset_progress)
@@ -89,6 +95,18 @@ func _ready() -> void:
 	_start_button.grab_focus()
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key := event as InputEventKey
+		if key.keycode == KEY_F11 and arena == null:
+			_toggle_commands_overlay()
+			get_viewport().set_input_as_handled()
+			return
+		if key.keycode == KEY_ESCAPE and _commands_overlay.visible:
+			_close_commands_overlay()
+			get_viewport().set_input_as_handled()
+			return
+	if _commands_overlay.visible:
+		return
 	if _cutscene != null and _cutscene.visible:
 		return
 	if event.is_action_pressed(&"ui_cancel"):
@@ -117,16 +135,20 @@ func _show_preparation() -> void:
 	var selected := data.encounters[next if next >= 0 else data.encounters.size() - 1]
 	%Introduction.text = selected.introduction
 	%Introduction.visible = not selected.introduction.is_empty()
+	if _hero_player_portrait != null:
+		_hero_player_portrait.texture = _portrait_for_character(data.player)
+	if _hero_rival_portrait != null:
+		_hero_rival_portrait.texture = _portrait_for_character(selected.rival)
 	if selected.backdrop != null:
 		_preparation.get_node("Backdrop").texture = selected.backdrop
 	if next < 0:
 		_encounter_label.text = "Campanha concluída"
-		_start_button.text = "Repetir revanche"
+		_start_button.text = "▶  Repetir revanche"
 	else:
 		var encounter := data.encounters[next]
 		var style_name := encounter.rival.ai_profile.style_name if encounter.rival.ai_profile != null else ""
-		_encounter_label.text = "%s  ·  %s  %s" % [encounter.title, encounter.rival.display_name, style_name]
-		_start_button.text = "Lutar"
+		_encounter_label.text = "%s  ·  %s  (%s)" % [encounter.title, encounter.rival.display_name, style_name]
+		_start_button.text = "▶  Modo História · Lutar"
 
 	var player := progress.player_for_bout()
 	_stats_label.text = "Nível %d   ·   %d XP   ·   Vida %d   ·   Mana %d   ·   Força %d%%   ·   Vel. %d   ·   %d ponto(s)" % [
@@ -669,6 +691,24 @@ func _return_to_preparation() -> void:
 				return
 		_show_preparation()
 		_start_button.grab_focus()
+
+func _toggle_commands_overlay() -> void:
+	_commands_overlay.visible = not _commands_overlay.visible
+
+func _close_commands_overlay() -> void:
+	_commands_overlay.hide()
+
+func _apply_menu_styles() -> void:
+	var primary := StyleBoxFlat.new()
+	primary.bg_color = Color(0.62, 0.24, 0.12, 0.96)
+	primary.border_color = Color(0.98, 0.72, 0.36, 1.0)
+	primary.set_border_width_all(2)
+	primary.set_corner_radius_all(6)
+	var primary_hover := primary.duplicate() as StyleBoxFlat
+	primary_hover.bg_color = Color(0.75, 0.30, 0.14, 1.0)
+	_start_button.add_theme_stylebox_override("normal", primary)
+	_start_button.add_theme_stylebox_override("hover", primary_hover)
+	_start_button.add_theme_stylebox_override("focus", primary_hover)
 
 func _save() -> void:
 	var error := progress.save(save_path)

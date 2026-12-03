@@ -176,6 +176,14 @@ func _test_campaign_scene() -> void:
 	root.add_child(campaign)
 	await process_frame
 	_check(campaign.get_node("%Preparation").visible, "Tela inicial abre na preparação")
+	_check(campaign.get_node("%HeroPlayerPortrait").texture != null and campaign.get_node("%HeroRivalPortrait").texture != null, "Menu principal exibe retratos do confronto")
+	var f11 := InputEventKey.new()
+	f11.pressed = true
+	f11.keycode = KEY_F11
+	campaign._input(f11)
+	_check(campaign.get_node("%CommandsOverlay").visible, "F11 abre guia de comandos no menu")
+	campaign._input(f11)
+	_check(not campaign.get_node("%CommandsOverlay").visible, "F11 fecha guia de comandos no menu")
 	(campaign.get_node("%Start") as Button).pressed.emit()
 	await physics_frame
 	var encounter := campaign.arena

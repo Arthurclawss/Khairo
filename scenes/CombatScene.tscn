@@ -196,7 +196,7 @@ offset_right = 656.0
 offset_bottom = 52.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
-text = "Comandos [F1]"
+text = "Comandos [F11]"
 
 [node name="SkillSlots" type="HBoxContainer" parent="UI"]
 anchor_top = 1.0
@@ -283,8 +283,8 @@ Golpes Básicos:
   B  ·  Cruzado (forte, curto alcance)
   C  ·  Chute / Chute Aéreo
 
-Habilidades Extras (Loadout):
-  1 · 2 · 3  ·  Dispara as 3 habilidades equipadas (Q alterna página se houver mais)"
+Habilidades:
+  1 · 2 · 3  ·  Dispara as técnicas equipadas do lutador"
 autowrap_mode = 2
 
 [node name="CloseCommandsButton" type="Button" parent="UI/CommandsPanel/Margin/Layout"]
