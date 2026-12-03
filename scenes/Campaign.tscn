@@ -49,236 +49,252 @@ texture = ExtResource("3")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Center" type="CenterContainer" parent="Interface/Preparation"]
+[node name="Vignette" type="ColorRect" parent="Interface/Preparation"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.03, 0.04, 0.06, 0.52)
 
-[node name="Panel" type="PanelContainer" parent="Interface/Preparation/Center"]
-custom_minimum_size = Vector2(980, 0)
+[node name="SafeMargin" type="MarginContainer" parent="Interface/Preparation"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 44
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 44
+theme_override_constants/margin_bottom = 26
+
+[node name="RootCol" type="VBoxContainer" parent="Interface/Preparation/SafeMargin"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("PreparationPanel")
+theme_override_constants/separation = 18
 
-[node name="Content" type="VBoxContainer" parent="Interface/Preparation/Center/Panel"]
+[node name="TopBar" type="HBoxContainer" parent="Interface/Preparation/SafeMargin/RootCol"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 
-[node name="Header" type="HBoxContainer" parent="Interface/Preparation/Center/Panel/Content"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="TitleBox" type="VBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Header"]
+[node name="BrandBox" type="VBoxContainer" parent="Interface/Preparation/SafeMargin/RootCol/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="Interface/Preparation/Center/Panel/Content/Header/TitleBox"]
+[node name="Title" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/TopBar/BrandBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.99, 0.77, 0.45, 1)
-theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(0.99, 0.80, 0.44, 1)
+theme_override_font_sizes/font_size = 40
 text = "KHAIRO"
 
-[node name="Subtitle" type="Label" parent="Interface/Preparation/Center/Panel/Content/Header/TitleBox"]
+[node name="Subtitle" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/TopBar/BrandBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.80, 0.86, 1)
+theme_override_colors/font_color = Color(0.74, 0.79, 0.86, 1)
 theme_override_font_sizes/font_size = 13
-text = "Muay Thai Tático  ·  Modo História, Academia & Luta Livre"
+text = "CAMINHO DO MUAY THAI  ·  EDIÇÃO TORNEIO"
 
-[node name="CommandsBtn" type="Button" parent="Interface/Preparation/Center/Panel/Content/Header"]
+[node name="CommandsBtn" type="Button" parent="Interface/Preparation/SafeMargin/RootCol/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 38)
+custom_minimum_size = Vector2(165, 40)
 layout_mode = 2
 focus_mode = 0
 text = "Comandos [F11]"
 
-[node name="ResetProgress" type="Button" parent="Interface/Preparation/Center/Panel/Content/Header"]
+[node name="MusicLabel" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.80, 0.86, 1)
+theme_override_font_sizes/font_size = 13
+text = "Som:"
+
+[node name="MusicPicker" type="OptionButton" parent="Interface/Preparation/SafeMargin/RootCol/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 38)
+custom_minimum_size = Vector2(215, 40)
+layout_mode = 2
+focus_mode = 0
+
+[node name="ResetProgress" type="Button" parent="Interface/Preparation/SafeMargin/RootCol/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.96, 0.56, 0.52, 1)
 text = "Reiniciar"
 
-[node name="HeaderSep" type="HSeparator" parent="Interface/Preparation/Center/Panel/Content"]
+[node name="MainSplit" type="HBoxContainer" parent="Interface/Preparation/SafeMargin/RootCol"]
 layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 28
 
-[node name="Columns" type="HBoxContainer" parent="Interface/Preparation/Center/Panel/Content"]
-layout_mode = 2
-theme_override_constants/separation = 22
-
-[node name="LeftCol" type="VBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Columns"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.15
-theme_override_constants/separation = 10
-
-[node name="Encounter" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.99, 0.82, 0.52, 1)
-theme_override_font_sizes/font_size = 19
-
-[node name="HeroMatchup" type="PanelContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol"]
-layout_mode = 2
-
-[node name="MatchupMargin" type="MarginContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol/HeroMatchup"]
-layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 10
-
-[node name="MatchupRow" type="HBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol/HeroMatchup/MatchupMargin"]
+[node name="LeftRail" type="VBoxContainer" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit"]
+custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
+
+[node name="ModeHeader" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.73, 0.80, 1)
+theme_override_font_sizes/font_size = 12
+text = "SELECIONE O MODO"
+
+[node name="Start" type="Button" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.88, 0.60, 1)
+theme_override_font_sizes/font_size = 20
+text = "▶  MODO HISTÓRIA"
+
+[node name="Practice" type="Button" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "TREINADOR & ACADEMIA"
+
+[node name="FreeMatch" type="Button" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "LUTA LIVRE (VERSUS)"
+
+[node name="RailSep" type="HSeparator" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail"]
+layout_mode = 2
+
+[node name="TechniquesTitle" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.52, 1)
+theme_override_font_sizes/font_size = 13
+text = "ARSENAL EQUIPADO  [1 · 2 · 3]"
+
+[node name="Loadout" type="VBoxContainer" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TrainingTitle" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail"]
+visible = false
+layout_mode = 2
+text = "Academia"
+
+[node name="Training" type="HBoxContainer" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TrainHealth" type="Button" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail/Training"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "+5 vida"
+
+[node name="TrainStamina" type="Button" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail/Training"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "+5 estamina"
+
+[node name="TrainMove" type="OptionButton" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail/Training"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TrainCost" type="Button" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail/Training"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "−1 custo"
+
+[node name="RailSpacer" type="Control" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Notice" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.70, 0.51, 1)
+
+[node name="FooterHint" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/LeftRail"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.67, 0.74, 1)
+theme_override_font_sizes/font_size = 12
+text = "F11: Comandos a qualquer hora   ·   Esc: Academia"
+
+[node name="RightShowcase" type="PanelContainer" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("PreparationPanel")
+
+[node name="ShowcaseBox" type="VBoxContainer" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/RightShowcase"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Encounter" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/RightShowcase/ShowcaseBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.82, 0.50, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="HeroMatchup" type="PanelContainer" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/RightShowcase/ShowcaseBox"]
+layout_mode = 2
+
+[node name="MatchupMargin" type="MarginContainer" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/RightShowcase/ShowcaseBox/HeroMatchup"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
+
+[node name="MatchupRow" type="HBoxContainer" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/RightShowcase/ShowcaseBox/HeroMatchup/MatchupMargin"]
+layout_mode = 2
+theme_override_constants/separation = 18
 alignment = 1
 
-[node name="HeroPlayerPortrait" type="TextureRect" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol/HeroMatchup/MatchupMargin/MatchupRow"]
+[node name="HeroPlayerPortrait" type="TextureRect" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/RightShowcase/ShowcaseBox/HeroMatchup/MatchupMargin/MatchupRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 128)
+custom_minimum_size = Vector2(150, 165)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="HeroVsLabel" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol/HeroMatchup/MatchupMargin/MatchupRow"]
+[node name="HeroVsLabel" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/RightShowcase/ShowcaseBox/HeroMatchup/MatchupMargin/MatchupRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.65, 0.28, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.98, 0.42, 0.24, 1)
+theme_override_font_sizes/font_size = 34
 text = "VS"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="HeroRivalPortrait" type="TextureRect" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol/HeroMatchup/MatchupMargin/MatchupRow"]
+[node name="HeroRivalPortrait" type="TextureRect" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/RightShowcase/ShowcaseBox/HeroMatchup/MatchupMargin/MatchupRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 128)
+custom_minimum_size = Vector2(150, 165)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 flip_h = true
 
-[node name="Introduction" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol"]
+[node name="Introduction" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/RightShowcase/ShowcaseBox"]
 autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.88, 0.92, 1)
+theme_override_colors/font_color = Color(0.86, 0.89, 0.94, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="Stats" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/RightShowcase/ShowcaseBox"]
+unique_name_in_owner = true
+autowrap_mode = 3
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.85, 0.96, 1)
 theme_override_font_sizes/font_size = 13
 
-[node name="StoryTrackTitle" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol"]
+[node name="StoryTrackTitle" type="Label" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/RightShowcase/ShowcaseBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.78, 0.52, 1)
-theme_override_font_sizes/font_size = 14
-text = "Trilha da Campanha (6 Fases)"
+theme_override_font_sizes/font_size = 13
+text = "TORRE DO TORNEIO  ·  PROGRESSÃO"
 
-[node name="StoryTrack" type="GridContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/LeftCol"]
+[node name="StoryTrack" type="GridContainer" parent="Interface/Preparation/SafeMargin/RootCol/MainSplit/RightShowcase/ShowcaseBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 6
-columns = 2
-
-[node name="RightCol" type="VBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Columns"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 10
-
-[node name="StatsTitle" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.78, 0.52, 1)
-theme_override_font_sizes/font_size = 14
-text = "Status do Khairo"
-
-[node name="Stats" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
-unique_name_in_owner = true
-autowrap_mode = 3
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-
-[node name="Divider" type="HSeparator" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
-layout_mode = 2
-
-[node name="TechniquesTitle" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.78, 0.52, 1)
-theme_override_font_sizes/font_size = 14
-text = "Habilidades Equipadas (Teclas 1, 2 e 3)"
-
-[node name="Loadout" type="VBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="TrainingTitle" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
-visible = false
-layout_mode = 2
-text = "Academia"
-
-[node name="Training" type="HBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="TrainHealth" type="Button" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol/Training"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "+5 vida"
-
-[node name="TrainStamina" type="Button" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol/Training"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "+5 estamina"
-
-[node name="TrainMove" type="OptionButton" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol/Training"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="TrainCost" type="Button" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol/Training"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "−1 custo"
-
-[node name="Notice" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.70, 0.51, 1)
-
-[node name="ActionsSpacer" type="Control" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="Start" type="Button" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.99, 0.85, 0.58, 1)
-theme_override_font_sizes/font_size = 18
-text = "▶  Modo História · Lutar"
-
-[node name="Actions" type="HBoxContainer" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Practice" type="Button" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol/Actions"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Treinador & Academia"
-
-[node name="FreeMatch" type="Button" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol/Actions"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Luta Livre"
-
-[node name="FooterHint" type="Label" parent="Interface/Preparation/Center/Panel/Content/Columns/RightCol"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.67, 0.74, 1)
-theme_override_font_sizes/font_size = 12
-text = "Dica: Aperte F11 a qualquer momento para ver os comandos."
-horizontal_alignment = 1
+columns = 3
 
 [node name="ResetConfirmDialog" type="ConfirmationDialog" parent="Interface"]
 unique_name_in_owner = true

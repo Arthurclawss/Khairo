@@ -44,6 +44,7 @@ const ROSTER_PATHS := [
 ]
 
 const CampaignCutscenesScript := preload("res://scripts/campaign/CampaignCutscenes.gd")
+const AudioManagerScript := preload("res://scripts/audio/AudioManager.gd")
 
 var progress: CampaignProgress
 var arena: CombatArena
@@ -60,12 +61,21 @@ var _suspended_process_mode: ProcessMode
 @onready var _hero_player_portrait: TextureRect = %HeroPlayerPortrait
 @onready var _hero_rival_portrait: TextureRect = %HeroRivalPortrait
 var _cutscene_callback: Callable
+var _audio: Node
 
 func _ready() -> void:
 	progress = CampaignProgress.new(data)
 	var load_error := progress.load_save(save_path)
 	if load_error != OK and load_error != ERR_FILE_NOT_FOUND:
 		_save_error = "Não foi possível carregar o progresso salvo."
+	_audio = AudioManagerScript.new()
+	add_child(_audio)
+	var music_picker := %MusicPicker as OptionButton
+	music_picker.clear()
+	for i in _audio.track_count():
+		music_picker.add_item(_audio.track_label(i), i)
+	music_picker.select(0)
+	music_picker.item_selected.connect(func(idx: int) -> void: _audio.select_music(idx))
 	_cutscene.finished.connect(_on_cutscene_finished)
 	%CommandsBtn.pressed.connect(_toggle_commands_overlay)
 	%CloseCommandsOverlay.pressed.connect(_close_commands_overlay)
@@ -315,6 +325,8 @@ func _start_bout(index: int) -> void:
 		rival.power_multiplier *= (1.0 + 0.04 * step)
 		rival.stamina_recovery_rate *= (1.0 + 0.05 * step)
 	arena.configure_match(progress.player_for_bout(), rival, progress.loadout_for_bout(), encounter.visual_scale)
+	if _audio != null:
+		_audio.play_stage_ambience(encounter.encounter_id)
 	_enter_arena(encounter.title)
 
 func _enter_arena(title: String) -> void:
@@ -401,6 +413,8 @@ func _start_training(lesson: bool, technique: FighterMoveData) -> void:
 			practice_move.cooldown_duration = data.default_technique_cooldown
 		loadout.assign([practice_move])
 	arena.configure_match(progress.player_for_bout(), data.trainer, loadout, 1.28)
+	if _audio != null:
+		_audio.play_stage_ambience(&"prologo")
 	if lesson:
 		(arena.get_node("Fighter") as FighterBase).position.x = 484.0
 		(arena.get_node("Opponent") as FighterBase).position.x = 652.0
@@ -573,6 +587,8 @@ func _start_free_match() -> void:
 		balanced_ai.sequence_limit = maxi(balanced_ai.sequence_limit, 2)
 		r_data.ai_profile = balanced_ai
 	arena.configure_match(p_data, r_data, p_loadout, _scale_for_character(r_data), _scale_for_character(p_data))
+	if _audio != null:
+		_audio.play_stage_ambience_by_index(_stage_picker.selected)
 	_enter_arena("Luta livre · %s vs %s" % [p_data.display_name, r_data.display_name])
 
 func _on_lesson_completed(technique: FighterMoveData) -> void:
@@ -671,6 +687,8 @@ func _reset_engine_state() -> void:
 func _return_to_preparation() -> void:
 	_clear_arena()
 	_reset_engine_state()
+	if _audio != null:
+		_audio.stop_ambience()
 	if _with_trainer:
 		_with_trainer = false
 		_show_academy()
@@ -700,15 +718,38 @@ func _close_commands_overlay() -> void:
 
 func _apply_menu_styles() -> void:
 	var primary := StyleBoxFlat.new()
-	primary.bg_color = Color(0.62, 0.24, 0.12, 0.96)
-	primary.border_color = Color(0.98, 0.72, 0.36, 1.0)
-	primary.set_border_width_all(2)
-	primary.set_corner_radius_all(6)
+	primary.bg_color = Color(0.56, 0.16, 0.12, 0.92)
+	primary.border_color = Color(0.99, 0.75, 0.34, 1.0)
+	primary.border_width_left = 6
+	primary.border_width_top = 1
+	primary.border_width_right = 1
+	primary.border_width_bottom = 1
+	primary.set_corner_radius_all(4)
+	primary.content_margin_left = 18
 	var primary_hover := primary.duplicate() as StyleBoxFlat
-	primary_hover.bg_color = Color(0.75, 0.30, 0.14, 1.0)
+	primary_hover.bg_color = Color(0.74, 0.22, 0.15, 1.0)
+	_start_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_start_button.add_theme_stylebox_override("normal", primary)
 	_start_button.add_theme_stylebox_override("hover", primary_hover)
 	_start_button.add_theme_stylebox_override("focus", primary_hover)
+
+	var secondary := StyleBoxFlat.new()
+	secondary.bg_color = Color(0.08, 0.10, 0.14, 0.88)
+	secondary.border_color = Color(0.32, 0.38, 0.48, 0.9)
+	secondary.border_width_left = 4
+	secondary.border_width_top = 1
+	secondary.border_width_right = 1
+	secondary.border_width_bottom = 1
+	secondary.set_corner_radius_all(4)
+	secondary.content_margin_left = 18
+	var secondary_hover := secondary.duplicate() as StyleBoxFlat
+	secondary_hover.bg_color = Color(0.14, 0.18, 0.24, 0.96)
+	secondary_hover.border_color = Color(0.95, 0.72, 0.34, 1.0)
+	for btn in [%Practice as Button, %FreeMatch as Button]:
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.add_theme_stylebox_override("normal", secondary)
+		btn.add_theme_stylebox_override("hover", secondary_hover)
+		btn.add_theme_stylebox_override("focus", secondary_hover)
 
 func _save() -> void:
 	var error := progress.save(save_path)

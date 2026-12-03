@@ -177,6 +177,11 @@ func _test_campaign_scene() -> void:
 	await process_frame
 	_check(campaign.get_node("%Preparation").visible, "Tela inicial abre na preparação")
 	_check(campaign.get_node("%HeroPlayerPortrait").texture != null and campaign.get_node("%HeroRivalPortrait").texture != null, "Menu principal exibe retratos do confronto")
+	var music_picker := campaign.get_node("%MusicPicker") as OptionButton
+	_check(music_picker != null and music_picker.item_count == 7, "Menu oferece troca entre as 6 trilhas e silenciar")
+	music_picker.select(1)
+	music_picker.item_selected.emit(1)
+	_check(campaign._audio.selected_track == 1, "Seletor de música troca a faixa ativa")
 	var f11 := InputEventKey.new()
 	f11.pressed = true
 	f11.keycode = KEY_F11
@@ -188,6 +193,7 @@ func _test_campaign_scene() -> void:
 	await physics_frame
 	var encounter := campaign.arena
 	_check(encounter != null and encounter.opponent.character_data.character_id == &"nazuri", "Inicia prólogo contra Názuri")
+	_check(campaign._audio.active_ambience_id == &"prologo" and campaign._audio.active_track_path.ends_with("theme_brothers_twilight.wav"), "Prólogo toca sua música própria independente do menu")
 	var tutorial := encounter.opponent.character_data.ai_profile
 	_check(tutorial.style == RivalAIProfile.Style.AMBUSH and tutorial.decision_interval == DATA.encounters[0].ai_override.decision_interval, "Prólogo usa o perfil Muay Sok de treino")
 	_check(encounter.fighter.character_data.light_attack.move_id == &"jab_basico", "O jab básico fica fora do repertório equipável")
@@ -207,6 +213,7 @@ func _test_campaign_scene() -> void:
 	_check(campaign.get_node("%Result").visible, "A derrota mostra resultado")
 	(campaign.get_node("%Continue") as Button).pressed.emit()
 	_check(campaign.progress.next_encounter() == 1 and campaign.arena == null, "Resultado volta à preparação da próxima fase")
+	_check(campaign._audio.active_ambience_id == &"" and campaign._audio.active_track_path.ends_with("theme_muay_thai_clash.wav"), "Voltar ao menu restaura a música escolhida pelo jogador")
 	(campaign.get_node("%Start") as Button).pressed.emit()
 	_check(campaign.arena.opponent.character_data.character_id == &"varkai", "A arena carrega Varkai pela ficha")
 	var signature := campaign.arena.opponent.character_data.signature_move
