@@ -17,23 +17,28 @@
 [ext_resource type="Resource" path="res://data/moves/air_punch.tres" id="air_light_attack"]
 [ext_resource type="Resource" path="res://data/moves/air_kick.tres" id="air_heavy_attack"]
 
+[ext_resource type="Resource" path="res://data/moves/finta_de_jab.tres" id="finta_de_jab"]
+
 [sub_resource type="Resource" id="RivalProfile"]
 script = ExtResource("2")
 style_name = "Muay Sok"
 style = 2
-preferred_distance = Vector2(64, 81)
-reaction_delay = 0.28
-decision_interval = 0.2
+preferred_distance = Vector2(60, 90)
+reaction_delay = 0.16
+decision_interval = 0.13
 heavy_preference = 0.8
-sequence_limit = 2
-sequence_pause = 0.27
+sequence_limit = 3
+sequence_pause = 0.18
+dodge_chance = 0.34
+dodge_reaction_time = 0.04
+dodge_interval = 0.95
 
 [resource]
 script = ExtResource("1")
 signature_move = ExtResource("signature")
 character_id = &"nazuri"
 presentation_scene = ExtResource("presentation")
-rival_techniques = Array[ExtResource("move")]([ExtResource("cotovelada_horizontal"), ExtResource("cotovelada_ascendente")])
+rival_techniques = Array[ExtResource("move")]([ExtResource("cotovelada_horizontal"), ExtResource("cotovelada_ascendente"), ExtResource("finta_de_jab")])
 display_name = "Názuri"
 base_color = Color(0.68, 0.36, 0.62, 1)
 body_size = Vector2(64, 180)

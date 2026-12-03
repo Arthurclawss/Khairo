@@ -28,8 +28,6 @@ var _external_pending: bool = false
 var _checked_attack_id: int = -1
 var _dodge_attack_id: int = -1
 var _dodge_cooldown: float = 0.0
-var _pending_air_attack: bool = false
-var _combo_step: int = 0
 
 func setup(fighter: CharacterBody2D) -> void:
 	super.setup(fighter)
@@ -60,6 +58,8 @@ func sample(delta: float, intent: FighterIntent) -> void:
 		var tier := _effective_tier()
 		_decision_time -= delta
 		var press_interval := lerpf(0.22, 0.11, float(tier - 1) / 5.0)
+		if _profile != null and _profile.style == RivalAIProfile.Style.AMBUSH and tier >= 4:
+			press_interval *= 0.72
 		if _decision_time <= 0.0 and _fighter.clinch != null and _fighter.clinch.elapsed >= 0.14:
 			_decision_time = press_interval
 			intent.clinch_pressed = true
@@ -85,12 +85,6 @@ func sample(delta: float, intent: FighterIntent) -> void:
 	if _consider_dodge(target, delta, intent):
 		return
 
-	if _policy == null and _fighter.fsm.current_state == FighterFSM.State.AIRBORNE:
-		if _pending_air_attack and absf(target.global_position.x - _fighter.global_position.x) < 120.0:
-			intent.heavy_pressed = randf() < 0.7
-			intent.light_pressed = not intent.heavy_pressed
-			_pending_air_attack = false
-		return
 
 	if _policy == null and _fighter.fsm.current_state == FighterFSM.State.CROUCHING:
 		intent.crouch_held = _fighter.is_grounded()
@@ -104,23 +98,7 @@ func sample(delta: float, intent: FighterIntent) -> void:
 		return
 
 	_decision_time = _profile.decision_interval
-	var spacing := absf(_observed[0])
-	var inside_preferred_range := spacing >= _profile.preferred_distance.x and spacing <= _profile.preferred_distance.y
-	var seeks_clinch := _profile.style == RivalAIProfile.Style.CLINCH
-	var is_ranger := _profile.style == RivalAIProfile.Style.RANGE
-	if _external_action < 0 and _policy == null and (seeks_clinch or (not is_ranger and _fighter.character_data.full_muay_thai and inside_preferred_range)) and _fighter.clinch != null:
-		var grab_chance := 0.48 if seeks_clinch else (0.04 + 0.02 * float(_effective_tier() - 1))
-		if _fighter.fsm.current_state == FighterFSM.State.NEUTRAL and _fighter.clinch.can_grab(_fighter, target) and randf() < grab_chance:
-			intent.clinch_pressed = true
-			return
 	if _policy == null and _try_tactical_read(target, legal, intent):
-		return
-	if _policy == null and not is_ranger and _fighter.character_data.full_muay_thai and inside_preferred_range and Action.LIGHT in legal and randf() < 0.07:
-		if randf() < 0.4:
-			intent.jump_pressed = true
-			_pending_air_attack = true
-		else:
-			intent.crouch_held = true
 		return
 	var chosen := _policy.choose(_observation(), legal) if _policy != null else -1
 	var used_policy := chosen >= 0
@@ -261,91 +239,99 @@ func _effective_tier() -> int:
 	return clampi(_profile.difficulty_tier if _profile != null else 1, 1, 6)
 
 func _try_tactical_read(target: FighterBase, legal: PackedInt32Array, intent: FighterIntent) -> bool:
-	if target == null or _profile == null or _fighter.fsm.current_state != FighterFSM.State.NEUTRAL:
+	if _fighter.fsm.current_state != FighterFSM.State.NEUTRAL:
 		return false
-	var tier := _effective_tier()
-	var distance := absf(_observed[0])
-	var stamina_ratio := _fighter.resources.current_stamina / maxf(_fighter.resources.max_stamina, 1.0)
+	var style := _profile.style
+	var distance := absf(target.global_position.x - _fighter.global_position.x)
 	var target_phase := int(_observed[5])
+	var threat := target_phase in [FighterCombat.Phase.STARTUP, FighterCombat.Phase.ACTIVE]
+	var stamina := _fighter.resources.current_stamina / maxf(_fighter.resources.max_stamina, 1.0)
+	var keeps_range := style in [RivalAIProfile.Style.RANGE, RivalAIProfile.Style.COUNTER]
+	var entering := _observed[1] < -18.0
 	var exposed := target_phase == FighterCombat.Phase.RECOVERY
-	var is_heavy := _fighter.character_data.weight_factor >= 1.2
-	var is_light := _fighter.character_data.weight_factor <= 0.92
 
-	# 0. Light/agile zoners jump out of corner pressure to switch sides
-	if is_light and _profile.style == RivalAIProfile.Style.RANGE and _fighter.has_combat_bounds():
-		var wall_clearance := minf(_fighter.global_position.x - _fighter.combat_bounds.x, _fighter.combat_bounds.y - _fighter.global_position.x)
-		if wall_clearance < 55.0 and distance < 105.0 and tier >= 2 and randf() < 0.45:
-			intent.jump_pressed = true
-			intent.movement_axis = signf(_observed[0])
-			_pending_air_attack = true
+	if keeps_range and (entering or exposed or not target.is_grounded()):
+		var intercept := _style_strike(legal, distance, true)
+		if intercept >= 0:
+			_commit_read(intercept, intent)
 			return true
 
-	# 0b. Heavy tanks and Muay Khao (Odrak) actively seek and exploit clinch leverage
-	var is_clinch_style := _profile.style == RivalAIProfile.Style.CLINCH
-	if (is_heavy or is_clinch_style) and _fighter.clinch != null:
-		if _fighter.clinch.can_grab(_fighter, target):
-			var clinch_prob := (0.42 + 0.08 * float(tier - 1)) if is_clinch_style else (0.16 + 0.04 * float(tier - 1))
-			if randf() < clinch_prob:
-				intent.clinch_pressed = true
-				return true
-		elif is_clinch_style and _fighter.clinch.can_attempt() and distance <= _fighter.clinch.grab_reach(_fighter) + 34.0 and randf() < 0.35:
-			_held_action = Action.ADVANCE
-			_apply_action(Action.ADVANCE, intent, false)
+	if keeps_range and distance < _profile.preferred_distance.x:
+		if _can_retreat():
+			var retreat := _footwork_action(legal, &"retirada_curta")
+			var use_short_step := style == RivalAIProfile.Style.COUNTER and retreat >= 0 and (entering or threat)
+			_commit_read(retreat if use_short_step else Action.RETREAT, intent)
+		else:
+			_commit_read(Action.GUARD if threat else _choose_by_style(legal), intent)
+		return true
+
+	var seeks_clinch := style == RivalAIProfile.Style.CLINCH
+	var elbows_at_clinch := style == RivalAIProfile.Style.AMBUSH and exposed
+	if (seeks_clinch or elbows_at_clinch) and not threat and stamina >= 0.24 and _fighter.clinch != null:
+		if _fighter.clinch.can_grab(_fighter, target) and randf() < (0.72 if seeks_clinch else 0.20):
+			intent.clinch_pressed = true
 			return true
 
-	# 1. Anti-air guard/check when opponent jumps in close
-	if not target.is_grounded() and distance < 135.0 and tier >= 2:
-		if randf() < (0.35 + 0.10 * float(tier - 1)):
-			if Action.HEAVY in legal and distance <= _fighter.get_move_reach(_fighter.character_data.heavy_attack) + 8.0 and randf() < 0.45:
-				intent.heavy_pressed = true
-			else:
-				_held_action = Action.GUARD
-				intent.guard_held = true
-			return true
-
-	# 1b. Active guard against incoming attacks (heavy tanks guard more reliably)
-	if target_phase in [FighterCombat.Phase.STARTUP, FighterCombat.Phase.ACTIVE] and distance <= _profile.preferred_distance.y + 28.0:
-		var guard_prob := (0.14 + 0.12 * float(tier - 1)) + (0.16 if is_heavy else 0.0)
-		if randf() < guard_prob:
-			_held_action = Action.GUARD
-			intent.guard_held = true
-			if target.is_crouching() and tier >= 3:
-				intent.crouch_held = true
-			return true
-
-	# 2. Stamina conservation: back off or guard briefly when depleted
-	if stamina_ratio < 0.22 and tier >= 2 and distance <= _profile.preferred_distance.y + 18.0:
-		if Action.RETREAT in legal and randf() < 0.55:
-			_held_action = Action.RETREAT
-			_apply_action(Action.RETREAT, intent, false)
-			return true
-		if Action.GUARD in legal:
-			_held_action = Action.GUARD
-			intent.guard_held = true
-			return true
-
-	# 3. Mixups against a blocking opponent (low sweep vs standing block, overhead jump vs crouch block)
-	if target.is_blocking() and distance <= _profile.preferred_distance.y + 6.0 and tier >= 2:
-		var mixup_chance := 0.24 + 0.10 * float(tier - 2)
-		if randf() < mixup_chance:
-			if target.is_crouching() and tier >= 3 and _fighter.character_data.full_muay_thai:
-				intent.jump_pressed = true
-				_pending_air_attack = true
-				return true
-			elif not target.is_crouching():
-				intent.crouch_held = true
-				return true
-
-	# 4. Immediate whiff/recovery punish for higher tiers
-	if exposed and tier >= 2 and randf() < (0.30 + 0.15 * float(tier - 2)):
-		for action in [Action.TECHNIQUE_1, Action.TECHNIQUE_2, Action.TECHNIQUE_3, Action.HEAVY, Action.LIGHT]:
-			if action in legal:
-				var move := _move_for_action(action)
-				if move != null and move.action_kind == FighterMoveData.ActionKind.STRIKE and distance <= _fighter.get_move_reach(move) + move.step_distance:
-					_held_action = action
-					_apply_action(action, intent, true)
-					return true
+	if threat and distance <= _profile.preferred_distance.y + 30.0:
+		_commit_read(Action.GUARD, intent)
+		var incoming := target.combat.current_strike()
+		intent.crouch_held = incoming != null and incoming.hit_height == FighterMoveData.HitHeight.LOW
+		return true
 	return false
+
+func _commit_read(action: int, intent: FighterIntent) -> void:
+	_held_action = action
+	_apply_action(action, intent, true)
+
+func _can_retreat() -> bool:
+	if not _fighter.has_combat_bounds():
+		return true
+	var clearance := _fighter.global_position.x - _fighter.combat_bounds.x if _observed[0] > 0.0 else _fighter.combat_bounds.y - _fighter.global_position.x
+	return clearance > 14.0
+
+func _style_strike(legal: PackedInt32Array, distance: float, intercept_only := false) -> int:
+	var candidates: Array[int] = []
+	var stopping_kicks: Array[int] = []
+	var style := _profile.style
+	for action in legal:
+		var move := _move_for_action(action)
+		if move == null or move.action_kind != FighterMoveData.ActionKind.STRIKE:
+			continue
+		if distance > _fighter.get_move_reach(move) + move.step_distance:
+			continue
+		var id := String(move.visual_id())
+		var teep := id.begins_with("teep") or id in ["treinador_teep", "side_kick", "chute_de_interceptacao"]
+		var kick := teep or move.get_impact_kind(false) == FighterMoveData.ImpactKind.KICK
+		var weight := 0
+		match style:
+			RivalAIProfile.Style.RANGE:
+				if kick:
+					weight = 8 if teep and intercept_only else (6 if id in ["chute_alto", "circular_ao_corpo"] else 3)
+			RivalAIProfile.Style.COUNTER:
+				if teep or id in ["direto_de_interceptacao", "contra_golpe", "opponent_basic_attack", "treinador_jab", "jab_basico"]:
+					weight = 6 if teep and intercept_only else 3
+			RivalAIProfile.Style.PRESSURE:
+				if move.hit_height == FighterMoveData.HitHeight.LOW or id == "chute_baixo":
+					weight = 9
+				elif not kick and not id.begins_with("joelh") and not id.begins_with("cotovel"):
+					weight = 6 if id == "sequencia_de_pressao" else 3
+			RivalAIProfile.Style.CLINCH:
+				if id.begins_with("joelh"):
+					weight = 7
+			RivalAIProfile.Style.AMBUSH:
+				if id.begins_with("cotovel"):
+					weight = 9
+		if weight > 0 and move == _fighter.character_data.signature_move:
+			weight += roundi(2.0 + 6.0 * _profile.signature_preference)
+		if weight > 0 and action == Action.HEAVY:
+			weight += roundi(_profile.heavy_preference * 3.0)
+		for repetition in weight:
+			candidates.append(action)
+			if teep:
+				stopping_kicks.append(action)
+	if intercept_only and not stopping_kicks.is_empty():
+		return stopping_kicks.pick_random()
+	return candidates.pick_random() if not candidates.is_empty() else -1
 
 func _choose_by_style(legal: PackedInt32Array) -> int:
 	if Action.ADVANCE not in legal:
@@ -356,63 +342,38 @@ func _choose_by_style(legal: PackedInt32Array) -> int:
 	var target_phase := int(_observed[5])
 	var target_attacking := target_phase in [FighterCombat.Phase.STARTUP, FighterCombat.Phase.ACTIVE]
 	var exposed := target_phase == FighterCombat.Phase.RECOVERY
-	var retreat_clearance := (
-		_fighter.global_position.x - _fighter.combat_bounds.x if _observed[0] > 0.0
-		else _fighter.combat_bounds.y - _fighter.global_position.x
-	)
-	var can_retreat := not _fighter.has_combat_bounds() or retreat_clearance > 14.0
-	for action in legal:
-		var step := _move_for_action(action)
-		if step != null and step.action_kind == FighterMoveData.ActionKind.FOOTWORK:
-			var useful := (step.step_distance > 0.0 and distance > _profile.preferred_distance.y + 12 and distance < 200) or (step.step_distance < 0 and can_retreat and target_attacking)
-			var preference := 0.5 if step in _fighter.character_data.rival_techniques else 0.08
-			if useful and randf() < preference:
-				return action
-	if _profile.style == RivalAIProfile.Style.RANGE and distance < _profile.preferred_distance.x and can_retreat:
+	var style := _profile.style
+	var keeps_range := style in [RivalAIProfile.Style.RANGE, RivalAIProfile.Style.COUNTER]
+	if keeps_range and distance < _profile.preferred_distance.x and _can_retreat():
 		return Action.RETREAT
-	if target_attacking and distance <= _profile.preferred_distance.y:
-		if _profile.style in [RivalAIProfile.Style.AMBUSH, RivalAIProfile.Style.COUNTER]:
-			return Action.GUARD
+	if target_attacking and distance <= _profile.preferred_distance.y + 24.0:
+		return Action.GUARD
 	if distance > _profile.preferred_distance.y:
+		if style == RivalAIProfile.Style.AMBUSH and (_observed[1] < -12.0 or randf() < 0.65):
+			return Action.WAIT
 		return Action.ADVANCE
-	if _profile.style == RivalAIProfile.Style.CLINCH and _fighter.clinch != null and _fighter.clinch.can_attempt():
-		if distance > _fighter.clinch.grab_reach(_fighter) and randf() < 0.6:
-			return Action.ADVANCE
 
-	var in_range := PackedInt32Array()
+	if style == RivalAIProfile.Style.AMBUSH and not exposed and randf() < 0.25:
+		var feint := _footwork_action(legal, &"finta_de_jab")
+		if feint >= 0:
+			return feint
+	var strike := _style_strike(legal, distance)
+	if strike >= 0 and (style != RivalAIProfile.Style.COUNTER or exposed or randf() < 0.32):
+		return strike
+	if style == RivalAIProfile.Style.AMBUSH:
+		return Action.WAIT
+	if keeps_range:
+		return Action.WAIT
+	if style == RivalAIProfile.Style.CLINCH:
+		return Action.ADVANCE
+	return Action.LIGHT if Action.LIGHT in legal else Action.ADVANCE
+
+func _footwork_action(legal: PackedInt32Array, id: StringName) -> int:
 	for action in legal:
 		var move := _move_for_action(action)
-		if move != null and move.action_kind == FighterMoveData.ActionKind.STRIKE and distance <= _fighter.get_move_reach(move) + move.step_distance:
-			in_range.append(action)
-	if in_range.is_empty():
-		if _profile.style == RivalAIProfile.Style.RANGE:
-			if distance < _profile.preferred_distance.y - 12.0 and can_retreat:
-				return Action.RETREAT
-			return Action.WAIT
-		return Action.ADVANCE if _fighter.resources.current_stamina > 20.0 else Action.WAIT
-	if _profile.style == RivalAIProfile.Style.COUNTER and not exposed and randf() < 0.73:
-		return Action.WAIT
-	if _profile.style == RivalAIProfile.Style.AMBUSH and not exposed and _observed[1] > -10.0 and randf() < 0.55:
-		return Action.WAIT
-	if randf() <= _profile.signature_preference:
-		var techniques: Array[int] = []
-		for action in in_range:
-			if action >= Action.TECHNIQUE_1:
-				techniques.append(action)
-				var native_move := _move_for_action(action)
-				if native_move == _fighter.character_data.signature_move:
-					for extra_weight in 9:
-						techniques.append(action)
-				elif native_move in _fighter.character_data.rival_techniques or native_move == _fighter.character_data.technique:
-					for extra_weight in 6:
-						techniques.append(action)
-		if not techniques.is_empty():
-			return techniques.pick_random()
-	if Action.HEAVY in in_range and randf() <= _profile.heavy_preference:
-		return Action.HEAVY
-	if Action.LIGHT in in_range:
-		return Action.LIGHT
-	return in_range[0]
+		if move != null and move.move_id == id:
+			return action
+	return -1
 
 func _move_for_action(action: int) -> FighterMoveData:
 	match action:
@@ -427,24 +388,29 @@ func _move_for_action(action: int) -> FighterMoveData:
 func _apply_action(action: int, intent: FighterIntent, issue_attack: bool) -> void:
 	match action:
 		Action.ADVANCE:
+			if _policy == null and _external_action < 0 and _profile != null and _profile.style in [RivalAIProfile.Style.RANGE, RivalAIProfile.Style.COUNTER]:
+				var gap := _target.global_position.x - _fighter.global_position.x
+				var closing_speed := maxf(0.0, _fighter.velocity.x * signf(gap))
+				var stopping := closing_speed * closing_speed / maxf(1.0, 2.0 * _fighter.character_data.deceleration)
+				if absf(gap) <= _profile.preferred_distance.y - 8.0 + stopping:
+					return
 			intent.movement_axis = signf(_observed[0])
 		Action.RETREAT:
-			intent.movement_axis = -signf(_observed[0])
+			if _can_retreat():
+				intent.movement_axis = -signf(_observed[0])
 		Action.GUARD:
 			intent.guard_held = true
+			if _policy == null and _external_action < 0 and _profile != null and _profile.style == RivalAIProfile.Style.CLINCH:
+				var gap := _target.global_position.x - _fighter.global_position.x
+				if absf(gap) > _profile.preferred_distance.y:
+					intent.guard_advance = true
+					intent.movement_axis = signf(gap) * 0.52
 		Action.LIGHT:
 			if issue_attack:
-				_combo_step = (_combo_step + 1) % 3
-				if _combo_step == 1 and _fighter.character_data.straight_attack != null and _effective_tier() >= 2:
-					intent.straight_pressed = true
-				else:
-					intent.light_pressed = true
+				intent.light_pressed = true
 		Action.HEAVY:
 			if issue_attack:
-				if _fighter.character_data.hook_attack != null and _effective_tier() >= 2 and randf() < 0.42:
-					intent.hook_pressed = true
-				else:
-					intent.heavy_pressed = true
+				intent.heavy_pressed = true
 		_ when action >= Action.TECHNIQUE_1:
 			if issue_attack:
 				intent.technique_slot = action - Action.TECHNIQUE_1

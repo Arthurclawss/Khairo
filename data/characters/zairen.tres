@@ -20,14 +20,17 @@
 
 [sub_resource type="Resource" id="RivalProfile"]
 script = ExtResource("2")
-style_name = "Muay Fimeu"
+style_name = "Muay Femur"
 style = 4
-preferred_distance = Vector2(70, 96)
+preferred_distance = Vector2(105, 139)
 reaction_delay = 0.18
 decision_interval = 0.13
 heavy_preference = 0.68
 sequence_limit = 3
 sequence_pause = 0.18
+dodge_chance = 0.28
+dodge_reaction_time = 0.05
+dodge_interval = 1.0
 
 [resource]
 script = ExtResource("1")

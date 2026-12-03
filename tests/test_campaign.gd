@@ -19,6 +19,7 @@ func _run() -> void:
 	_test_progress()
 	_test_policy()
 	await _test_rival_styles()
+	_test_style_choices()
 	await _test_stage_presentations()
 	await _test_policy_in_arena()
 	await _test_campaign_scene()
@@ -130,6 +131,44 @@ func _test_rival_styles() -> void:
 			_check(delta_x > 0.0, "Tazume recua quando Khairo fica perto")
 		fight.queue_free()
 		await process_frame
+
+func _test_style_choices() -> void:
+	for id in ["zairen", "tazume", "varkai", "odrak", "nazuri"]:
+		var fighter_data := load("res://data/characters/%s.tres" % id) as FighterCharacterData
+		var fight := DATA.default_arena.instantiate() as CombatArena
+		fight.configure_match(DATA.player, fighter_data, [])
+		root.add_child(fight)
+		var ai := fight.opponent.controller as AIFighterController
+		var intent := FighterIntent.new()
+		fight.opponent.position.x = 550.0
+		fight.fighter.position.x = 480.0
+		ai._observed = ai._target_state(fight.fighter)
+		var legal := ai._legal_actions(true)
+		match id:
+			"zairen", "tazume":
+				ai._apply_action(AIFighterController.Action.ADVANCE, intent, false)
+				_check(intent.movement_axis == 0.0, id + " interrompe avanço mesmo com uma ordem anterior")
+				_check(ai._choose_by_style(legal) == AIFighterController.Action.RETREAT, id + " recompõe a distância quando pressionado")
+				fight.fighter.position.x = 437.0
+				ai._observed = ai._target_state(fight.fighter)
+				var action := ai._style_strike(ai._legal_actions(true), 113.0, true)
+				var move := ai._move_for_action(action)
+				_check(move != null and move.get_impact_kind(false) == FighterMoveData.ImpactKind.KICK,
+					id + " responde à aproximação com chute de contenção")
+			"odrak":
+				fight.fighter.position.x = 430.0
+				ai._observed = ai._target_state(fight.fighter)
+				ai._apply_action(AIFighterController.Action.GUARD, intent, false)
+				_check(intent.guard_held and intent.guard_advance and intent.movement_axis < 0.0,
+					"Odrak fecha a distância sob guarda")
+			"nazuri":
+				var elbow := ai._move_for_action(ai._style_strike(legal, 70.0))
+				_check(elbow != null and String(elbow.visual_id()).begins_with("cotovel"), "Názuri prioriza cotovelo")
+			"varkai":
+				var low := ai._move_for_action(ai._style_strike(legal, 70.0))
+				_check(low != null and low.move_id in [&"chute_baixo", &"sequencia_de_pressao", &"cruzado_curto",
+					&"pressao_da_feira", &"opponent_basic_attack"], "Varkai fica entre low kicks e golpes de mão do repertório")
+		fight.free()
 
 func _test_stage_presentations() -> void:
 	var backdrops := {}

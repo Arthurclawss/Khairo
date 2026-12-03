@@ -38,12 +38,14 @@ func _ready() -> void:
 
 func present(delta: float, state: FighterFSM.State, velocity: Vector2, progress: float, move: FighterMoveData) -> void:
 	_time += delta
-	update_step(delta, state, velocity.x)
+	var moving_guard := state == FighterFSM.State.BLOCKING and character_data != null and character_data.ai_profile != null and character_data.ai_profile.style == RivalAIProfile.Style.CLINCH and absf(velocity.x) > 12.0
+	var step_state := FighterFSM.State.NEUTRAL if moving_guard else state
+	update_step(delta, step_state, velocity.x)
 	if _present_custom(state, progress, move):
 		sprite.hide()
 		_walk_skin.hide()
 		return
-	var walking := state == FighterFSM.State.NEUTRAL and step_direction != 0
+	var walking := step_state == FighterFSM.State.NEUTRAL and step_direction != 0
 	var crouching := state in [FighterFSM.State.CROUCHING, FighterFSM.State.CROUCH_BLOCKING]
 	var jump_prep := state in [FighterFSM.State.JUMP_SQUAT, FighterFSM.State.LANDING]
 	var airborne := state == FighterFSM.State.AIRBORNE

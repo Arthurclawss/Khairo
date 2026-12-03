@@ -6,6 +6,7 @@ signal target_detected(hurtbox: FighterHurtbox)
 var active: bool = false
 var team_id: int = 0
 var attack_id: int = 0
+var direct_target: FighterHurtbox
 var _hit_targets: Dictionary = {}
 @onready var collider: CollisionShape2D = $HitboxCollider
 
@@ -19,6 +20,7 @@ func activate(new_attack_id: int) -> void:
 	attack_id = new_attack_id
 	active = true
 	_hit_targets.clear()
+	_scan_overlaps()
 	call_deferred("_scan_overlaps")
 
 func deactivate() -> void:
@@ -32,6 +34,8 @@ func _physics_process(_delta: float) -> void:
 func _scan_overlaps() -> void:
 	if not active:
 		return
+	if direct_target != null and is_instance_valid(direct_target):
+		_try_register(direct_target)
 	for area in get_overlapping_areas():
 		_try_register(area)
 

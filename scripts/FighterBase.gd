@@ -144,7 +144,7 @@ func _physics_process(delta: float) -> void:
 
 	var can_move := false
 	if _is_grounded:
-		can_move = fsm.current_state == FighterFSM.State.NEUTRAL
+		can_move = fsm.current_state == FighterFSM.State.NEUTRAL or (_intent.guard_advance and fsm.is_blocking())
 	else:
 		can_move = fsm.current_state == FighterFSM.State.AIRBORNE
 
@@ -204,6 +204,8 @@ func _physics_process(delta: float) -> void:
 
 func set_opponent(new_opponent: FighterBase) -> void:
 	opponent = new_opponent
+	if hitbox != null:
+		hitbox.direct_target = new_opponent.hurtbox if new_opponent != null else null
 	if controller != null:
 		controller.set_target(opponent)
 

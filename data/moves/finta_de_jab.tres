@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FighterMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="move"]
+
+[resource]
+script = ExtResource("move")
+move_id = &"finta_de_jab"
+display_name = "Finta de Jab"
+animation_name = &"finta_de_jab"
+damage = 0
+stamina_cost = 8.5
+startup_duration = 0.19
+active_duration = 0.06
+recovery_duration = 0.17
+cooldown_duration = 3.8
+hitbox_size = Vector2(1, 1)
+hitbox_offset = Vector2(0, 0)
+action_kind = 1
+step_distance = 9.0

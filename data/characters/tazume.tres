@@ -17,11 +17,13 @@
 [ext_resource type="Resource" path="res://data/moves/air_punch.tres" id="air_light_attack"]
 [ext_resource type="Resource" path="res://data/moves/air_kick.tres" id="air_heavy_attack"]
 
+[ext_resource type="Resource" path="res://data/moves/chute_alto.tres" id="chute_alto"]
+
 [sub_resource type="Resource" id="RivalProfile"]
 script = ExtResource("2")
 style_name = "Muay Tae"
 style = 1
-preferred_distance = Vector2(94, 135)
+preferred_distance = Vector2(110, 155)
 reaction_delay = 0.31
 decision_interval = 0.22
 heavy_preference = 0.76
@@ -35,7 +37,7 @@ script = ExtResource("1")
 signature_move = ExtResource("signature")
 character_id = &"tazume"
 presentation_scene = ExtResource("presentation")
-rival_techniques = Array[ExtResource("move")]([ExtResource("circular_ao_corpo")])
+rival_techniques = Array[ExtResource("move")]([ExtResource("circular_ao_corpo"), ExtResource("chute_alto")])
 display_name = "Tazume"
 base_color = Color(0.28, 0.66, 0.68, 1)
 body_size = Vector2(64, 180)

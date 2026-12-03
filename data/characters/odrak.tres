@@ -21,7 +21,7 @@
 script = ExtResource("2")
 style_name = "Muay Khao"
 style = 3
-preferred_distance = Vector2(58, 88)
+preferred_distance = Vector2(52, 82)
 reaction_delay = 0.24
 decision_interval = 0.17
 heavy_preference = 0.85

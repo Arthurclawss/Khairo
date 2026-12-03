@@ -20,7 +20,7 @@
 script = ExtResource("2")
 style_name = "Muay Fimeu"
 style = 4
-preferred_distance = Vector2(68, 121)
+preferred_distance = Vector2(80, 125)
 reaction_delay = 0.24
 decision_interval = 0.19
 heavy_preference = 0.48

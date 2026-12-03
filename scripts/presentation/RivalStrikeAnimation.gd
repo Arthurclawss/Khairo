@@ -15,7 +15,9 @@ func present(sprite: Sprite2D, state: FighterFSM.State, t: float, move: FighterM
 		frame = 12 if t < 0.55 else 14
 		weight = sin(PI * t)
 	elif state in [FighterFSM.State.ATTACK_STARTUP, FighterFSM.State.ATTACK_ACTIVE, FighterFSM.State.ATTACK_RECOVERY]:
-		if move == null or move.action_kind == FighterMoveData.ActionKind.FOOTWORK:
+		if move == null:
+			return false
+		if move.action_kind == FighterMoveData.ActionKind.FOOTWORK and move.move_id != &"finta_de_jab":
 			return false
 		var contact := _contact(move, strike)
 		var chamber := 0
@@ -56,12 +58,12 @@ func present(sprite: Sprite2D, state: FighterFSM.State, t: float, move: FighterM
 
 func _contact(move: FighterMoveData, strike: int) -> int:
 	match move.visual_id():
-		&"jab_basico", &"treinador_jab", &"opponent_basic_attack", &"crouch_punch": return 1
+		&"finta_de_jab", &"jab_basico", &"treinador_jab", &"opponent_basic_attack", &"crouch_punch": return 1
 		&"direto_basico", &"direto_de_ruptura", &"direto_de_interceptacao", &"contra_golpe", &"air_punch": return 2
 		&"cruzado_basico", &"cruzado_curto": return 3
 		&"sequencia_de_pressao": return 1 if strike == 0 else 3
 		&"teep_de_contencao", &"teep_traseiro", &"treinador_teep", &"side_kick", &"chute_de_interceptacao": return 5
-		&"circular_ao_corpo", &"air_kick": return 6
+		&"chute_alto", &"circular_ao_corpo", &"air_kick": return 6
 		&"chute_baixo": return 7
 		&"cotovelo_de_entrada", &"cotovelada_horizontal": return 9
 		&"cotovelada_ascendente": return 10
