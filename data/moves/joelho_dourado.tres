@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FighterMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="move"]
+
+[resource]
+script = ExtResource("move")
+move_id = &"joelho_dourado"
+display_name = "Joelho Dourado"
+animation_name = &"joelhada_ao_tronco"
+damage = 23
+stamina_cost = 25
+startup_duration = 0.23
+active_duration = 0.1
+recovery_duration = 0.32
+cooldown_duration = 6
+hitbox_size = Vector2(29, 38)
+hitbox_offset = Vector2(29, -87)
+clinch_compatible = true
+clean_stamina_damage = 8
+impact_kind = 2
+pose_id = &"joelhada_ao_tronco"
+step_distance = 17
+knockback = 155

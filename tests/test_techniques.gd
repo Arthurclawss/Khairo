@@ -15,9 +15,12 @@ func _run() -> void:
 	await _punches()
 	await _side_kick_range()
 	await _techniques()
+	await _mixed_signatures()
 	await _grappling()
-	await _academy()
+	await _clinch_lifecycle()
 	arena.free()
+	await physics_frame
+	await _academy()
 	print("[TECHNIQUES] %d checks, %d failures" % [checks, failures])
 	quit(int(failures > 0))
 
@@ -183,6 +186,20 @@ func _techniques() -> void:
 	await frames(35)
 	check(hits == [&"hit"] and not player.hitbox.active, "Interruption cancels the second strike")
 
+func _mixed_signatures() -> void:
+	for id in ["pressao_da_feira", "compasso_do_cais"]:
+		await scene()
+		var move := move_named(id)
+		var contacts: Array[StringName] = []
+		player.attack_connected.connect(func(_a: FighterBase, _b: FighterBase, strike: FighterMoveData) -> void:
+			contacts.append(strike.move_id)
+		)
+		player.technique_loadout.assign([move])
+		await press(&"technique_1")
+		await frames(70)
+		check(contacts == [move.move_id, move.followup_strike.move_id] and hits == [&"hit", &"hit"], id + " resolves two distinct hits from a single slot")
+		check(is_equal_approx(rival.resources.max_health - rival.resources.current_health, move.damage + move.followup_strike.damage), id + " applies each strike's damage")
+
 func _grappling() -> void:
 	await scene()
 	await press(&"clinch")
@@ -273,6 +290,55 @@ func _grappling() -> void:
 	check(arena.clinch.holder == player, "Grab against the wall")
 	rival.resources.take_raw_damage(999)
 	check(arena.clinch.holder == null and rival.position.x <= player.combat_bounds.y and rival.position.x - player.position.x >= 64, "KO separates within bounds")
+
+func _clinch_lifecycle() -> void:
+	for ending in ["pressure", "timeout", "separation", "hit", "ko"]:
+		await scene()
+		await press(&"clinch")
+		await frames(23)
+		check(arena.clinch.holder == player and arena.clinch.captive == rival, ending + ": captures both fighters")
+		match ending:
+			"pressure":
+				# Keep both sides engaged, then win by one at the deadline.
+				arena.clinch.register_press(player)
+				for interval in 26:
+					if arena.clinch.elapsed >= FighterClinch.HOLD_LIMIT or arena.clinch.holder == null:
+						break
+					arena.clinch.register_press(player)
+					arena.clinch.register_press(rival)
+					await frames(6)
+				check(player.fsm.current_state == FighterFSM.State.CLINCH_KNEE, "Timeout winner commits a single knee")
+				await frames(55)
+				check(hits == [&"grab", &"hit"], "Committed knee resolves exactly once")
+			"timeout":
+				await frames(165)
+			"separation":
+				rival.position.x += 65
+				var separated_x := rival.position.x
+				await frames(12)
+				check(absf(rival.position.x - separated_x) < 1.0, "Separation does not pull the target back")
+			"hit":
+				player.enter_hit_stun(0.2, true)
+				check(player.fsm.current_state == FighterFSM.State.HIT_STUN, "Interruption preserves hit reaction")
+				await frames(18)
+			"ko":
+				rival.resources.take_raw_damage(999)
+				await frames(12)
+				check(rival.is_defeated(), "Release preserves KO")
+		check(arena.clinch.holder == null and arena.clinch.captive == null and arena.clinch.knee_progress() == 0.0, ending + ": pair and windup cleared")
+		for actor in [player, rival]:
+			if actor.is_defeated():
+				continue
+			check(actor.fsm.current_state == FighterFSM.State.NEUTRAL and actor.combat.current_move == null and not actor.hitbox.active, ending + ": fighter back in controllable idle")
+		if ending != "ko":
+			(rival.controller as AIFighterController).set_external_action(AIFighterController.Action.ADVANCE)
+			var initial_gap := rival.position.x - player.position.x
+			Input.action_press(&"move_left")
+			var player_x := player.position.x
+			var rival_x := rival.position.x
+			await frames(5)
+			Input.action_release(&"move_left")
+			check(player.position.x < player_x and rival.position.x < rival_x and initial_gap > 0, ending + ": both controllers can move again")
 
 func _academy() -> void:
 	var campaign := (load("res://scenes/Campaign.tscn") as PackedScene).instantiate() as Campaign

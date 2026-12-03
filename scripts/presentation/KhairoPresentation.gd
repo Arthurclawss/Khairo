@@ -359,9 +359,8 @@ func present(
 	var kick_blend := _apply_side_kick_visuals(state, phase_progress, is_side_kick_phase)
 	var ghost_source := _apply_extra_pose_visuals(state, velocity, phase_progress, move, kick_blend)
 	_apply_punch_visuals(state, phase_progress, is_punch_phase)
-	if not is_punch_phase and _landing_squash > 0.001:
-		var sq := _landing_squash * 0.09
-		art_root.scale = Vector2(1.0 + sq, 1.0 - sq)
+	if not is_punch_phase:
+		art_root.scale = Vector2.ONE
 	_update_kick_ghosts(delta, kick_blend, is_side_kick_phase)
 	_update_pose_ghosts(delta, ghost_source)
 	# Golpes seguem o relogio do combate; filtrar outra vez atrasaria o contato.
@@ -369,15 +368,18 @@ func present(
 	art_root.position.y -= _walk_drop
 	_apply_pose(pose, 0.0 if attacking else delta)
 	var standing_punch := is_punch_phase and not _is_air_punch(move) and not _is_crouch_punch(move)
-	if state == FighterFSM.State.NEUTRAL or standing_punch:
+	var jump_support := state in [FighterFSM.State.JUMP_SQUAT, FighterFSM.State.LANDING]
+	if state == FighterFSM.State.NEUTRAL or standing_punch or jump_support:
 		var units := global_transform.x.length()
 		var rear_target := Vector2(-22, 0) + rear_step / units
 		var lead_target := Vector2(30, 0) + lead_step / units
 		var target_drop := 0.0
-		if step_direction != 0 or standing_punch:
+		if step_direction != 0 or standing_punch or jump_support:
 			var rear_drop := _required_drop(rear_thigh, rear_shin, rear_foot, rear_target, rear_pitch)
 			var lead_drop := _required_drop(lead_thigh, lead_shin, lead_foot, lead_target, lead_pitch)
 			target_drop = maxf(0.0, maxf(rear_drop, lead_drop))
+		if _landing_squash > 0.001:
+			target_drop = maxf(target_drop, _landing_squash * 4.2)
 		_walk_drop = maxf(target_drop, lerpf(_walk_drop, target_drop, 1.0 if delta <= 0.0 else 1.0 - exp(-delta * WALK_RETURN_SPEED)))
 		art_root.position.y += _walk_drop
 		_place_sole(rear_thigh, rear_shin, rear_foot, rear_target, rear_pitch, _flex_limit_for(rear_step.y))
@@ -386,6 +388,9 @@ func present(
 		_walk_drop = 0.0
 	_rear_skin.update_pose()
 	_lead_skin.update_pose()
+	if not is_punch_phase and _landing_squash > 0.001:
+		var sq := _landing_squash * 0.05
+		art_root.scale = Vector2(1.0 + sq, 1.0 - sq)
 	_update_punch_ghosts(delta, state, phase_progress, is_punch_phase)
 
 func _apply_guard_shuffle(pose: Dictionary, delta: float) -> void:
@@ -459,7 +464,8 @@ func _place_sole(thigh: Node2D, shin: Node2D, foot: Node2D, sole_target: Vector2
 	reach = clampf(reach, absf(upper - lower) + 0.01, upper + lower - 0.01)
 	var bend := acos(clampf((upper * upper + reach * reach - lower * lower) / (2 * upper * reach), -1, 1))
 	thigh.rotation = offset.angle() - PI / 2 - bend
-	shin.rotation = PI - acos(clampf((upper * upper + lower * lower - reach * reach) / (2 * upper * lower), -1, 1))
+	var raw_shin := PI - acos(clampf((upper * upper + lower * lower - reach * reach) / (2 * upper * lower), -1, 1))
+	shin.rotation = clampf(raw_shin, KNEE_FLEX_MIN, flex_max)
 	foot.rotation = pitch - thigh.rotation - shin.rotation
 
 func _block_pose() -> Dictionary:
@@ -506,11 +512,8 @@ func _jump_squat_pose() -> Dictionary:
 	pose["rear_fore"] = deg_to_rad(-136.0)
 	pose["lead_upper"] = deg_to_rad(-28.0)
 	pose["lead_fore"] = deg_to_rad(148.0)
-	pose["rear_thigh"] = deg_to_rad(28.0)
-	pose["rear_shin"] = deg_to_rad(-42.0)
-	pose["lead_thigh"] = deg_to_rad(-32.0)
-	pose["lead_shin"] = deg_to_rad(46.0)
-	return _anchor_lead_sole(pose)
+	pose["root_y"] += 3.2
+	return pose
 
 func _jump_takeoff_pose() -> Dictionary:
 	var pose := _guard_pose()
@@ -521,8 +524,8 @@ func _jump_takeoff_pose() -> Dictionary:
 	pose["rear_fore"] = deg_to_rad(-145.0)
 	pose["lead_upper"] = deg_to_rad(-28.0)
 	pose["lead_fore"] = deg_to_rad(155.0)
-	pose["rear_thigh"] = deg_to_rad(24.0)
-	pose["rear_shin"] = deg_to_rad(-22.0)
+	pose["rear_thigh"] = deg_to_rad(-25.0)
+	pose["rear_shin"] = deg_to_rad(42.0)
 	pose["rear_foot"] = deg_to_rad(14.0)
 	pose["lead_thigh"] = deg_to_rad(-36.0)
 	pose["lead_shin"] = deg_to_rad(56.0)
@@ -539,10 +542,12 @@ func _jump_fall_pose(velocity: Vector2) -> Dictionary:
 	pose["rear_fore"] = deg_to_rad(-134.0)
 	pose["lead_upper"] = deg_to_rad(-26.0)
 	pose["lead_fore"] = deg_to_rad(150.0)
-	pose["rear_thigh"] = deg_to_rad(lerpf(10.0, 20.0, fall_t))
-	pose["rear_shin"] = deg_to_rad(lerpf(-18.0, -30.0, fall_t))
-	pose["lead_thigh"] = deg_to_rad(lerpf(-28.0, -20.0, fall_t))
-	pose["lead_shin"] = deg_to_rad(lerpf(44.0, 32.0, fall_t))
+	for side in ["rear", "lead"]:
+		var thigh: String = side + "_thigh"
+		var shin: String = side + "_shin"
+		pose[thigh] = lerpf(deg_to_rad(-32.0), pose[thigh], fall_t)
+		pose[shin] = lerpf(deg_to_rad(55.0), pose[shin], fall_t)
+		pose[side + "_foot"] = -pose[thigh] - pose[shin]
 	return pose
 
 func _landing_pose() -> Dictionary:
@@ -553,27 +558,25 @@ func _landing_pose() -> Dictionary:
 	pose["rear_fore"] = deg_to_rad(-140.0)
 	pose["lead_upper"] = deg_to_rad(-24.0)
 	pose["lead_fore"] = deg_to_rad(154.0)
-	pose["rear_thigh"] = deg_to_rad(34.0)
-	pose["rear_shin"] = deg_to_rad(-52.0)
-	pose["lead_thigh"] = deg_to_rad(-36.0)
-	pose["lead_shin"] = deg_to_rad(58.0)
-	return _anchor_lead_sole(pose)
+	pose["root_y"] += 3.8
+	return pose
 
 func _airborne_pose(velocity: Vector2) -> Dictionary:
 	var pose := _guard_pose()
-	var rising := clampf(-velocity.y / 740.0, -0.4, 1.0)
+	var rising := clampf(-velocity.y / 740.0, 0.0, 1.0)
+	var falling := clampf(velocity.y / 520.0, 0.0, 1.0)
 	pose["root_y"] = BASE_ROOT_Y - 2.0
-	pose["torso"] = deg_to_rad(lerpf(4.0, 10.0, maxf(rising, 0.0)))
+	pose["torso"] = deg_to_rad(lerpf(4.0, 10.0, rising))
 	pose["head"] = deg_to_rad(-6.0)
 	pose["rear_upper"] = deg_to_rad(18.0)
 	pose["rear_fore"] = deg_to_rad(-142.0)
 	pose["lead_upper"] = deg_to_rad(-22.0)
 	pose["lead_fore"] = deg_to_rad(156.0)
-	pose["rear_thigh"] = deg_to_rad(lerpf(-28.0, -48.0, maxf(rising, 0.0)))
-	pose["rear_shin"] = deg_to_rad(lerpf(56.0, 88.0, maxf(rising, 0.0)))
+	pose["rear_thigh"] = deg_to_rad(lerpf(lerpf(-28.0, -48.0, rising), -14.0, falling))
+	pose["rear_shin"] = deg_to_rad(lerpf(lerpf(56.0, 88.0, rising), 28.0, falling))
 	pose["rear_foot"] = deg_to_rad(-10.0)
-	pose["lead_thigh"] = deg_to_rad(lerpf(-40.0, -62.0, maxf(rising, 0.0)))
-	pose["lead_shin"] = deg_to_rad(lerpf(68.0, 96.0, maxf(rising, 0.0)))
+	pose["lead_thigh"] = deg_to_rad(lerpf(lerpf(-40.0, -62.0, rising), -20.0, falling))
+	pose["lead_shin"] = deg_to_rad(lerpf(lerpf(68.0, 96.0, rising), 34.0, falling))
 	pose["lead_foot"] = deg_to_rad(-12.0)
 	return pose
 
@@ -990,9 +993,9 @@ func _update_motion_blends(
 	if is_air_move:
 		jump_target = 1.0
 	elif state == FighterFSM.State.AIRBORNE:
-		if delta > 0.0 and velocity.y > 260.0:
+		if velocity.y > 260.0:
 			# Cross-fade back to articulated ArtRoot legs reaching for the ground before landing
-			jump_target = clampf(1.0 - (velocity.y - 260.0) / 420.0, 0.25, 1.0)
+			jump_target = 1.0 - smoothstep(260.0, 520.0, velocity.y)
 		else:
 			jump_target = 1.0
 
@@ -1074,7 +1077,7 @@ func _apply_extra_pose_visuals(
 		jump_sprite.rotation = clampf(velocity.y / 3800.0, -0.09, 0.11)
 		jump_sprite.scale = cfg["scale"] * Vector2(1.0 - speed_stretch * 0.45, 1.0 + speed_stretch)
 		active_blend = _jump_blend
-		if state == FighterFSM.State.AIRBORNE and absf(velocity.y) > 260.0:
+		if state == FighterFSM.State.AIRBORNE and velocity.y < -260.0:
 			ghost_source = jump_sprite
 
 	var combined_blend := maxf(kick_blend, active_blend)

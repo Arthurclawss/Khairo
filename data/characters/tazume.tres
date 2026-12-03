@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/moves/opponent_basic_attack.tres" id="3_light"]
 [ext_resource type="Resource" path="res://data/moves/teep_de_contencao.tres" id="4_heavy"]
 [ext_resource type="Resource" path="res://data/moves/chute_de_interceptacao.tres" id="5_technique"]
+[ext_resource type="Resource" path="res://data/moves/compasso_do_cais.tres" id="signature"]
 
 [ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="move"]
 [ext_resource type="Resource" path="res://data/moves/circular_ao_corpo.tres" id="circular_ao_corpo"]
@@ -31,6 +32,7 @@ sequence_pause = 0.31
 
 [resource]
 script = ExtResource("1")
+signature_move = ExtResource("signature")
 character_id = &"tazume"
 presentation_scene = ExtResource("presentation")
 rival_techniques = Array[ExtResource("move")]([ExtResource("circular_ao_corpo")])

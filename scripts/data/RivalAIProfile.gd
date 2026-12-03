@@ -15,4 +15,5 @@ enum Style { PRESSURE, RANGE, AMBUSH, CLINCH, COUNTER }
 @export_range(0.0, 1.0, 0.01) var dodge_chance: float = 0.0
 @export_range(0.03, 0.30, 0.01) var dodge_reaction_time: float = 0.08
 @export_range(0.30, 3.0, 0.05) var dodge_interval: float = 1.15
+@export_range(1, 6, 1) var difficulty_tier: int = 1
 @export var policy: RivalPolicy

@@ -54,6 +54,8 @@ const MUAY_THAI_MOVES: Array[FighterMoveData] = [
 
 func _complete_repertoire(fighter: FighterBase) -> void:
 	if fighter.character_data.full_muay_thai:
+		if fighter.character_data.signature_move != null and not fighter.technique_loadout.has(fighter.character_data.signature_move):
+			fighter.technique_loadout.push_front(fighter.character_data.signature_move)
 		for move in MUAY_THAI_MOVES:
 			if not fighter.technique_loadout.has(move):
 				fighter.technique_loadout.append(move)

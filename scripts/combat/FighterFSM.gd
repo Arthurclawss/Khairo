@@ -43,12 +43,13 @@ func can_enter(new_state: State) -> bool:
 
 	match current_state:
 		State.CLINCH_HOLD:
-			return new_state in [State.CLINCH_KNEE, State.NEUTRAL]
-		State.CLINCH_KNEE, State.CLINCH_HELD, State.CLINCH_EXIT:
+			return new_state in [State.CLINCH_KNEE, State.CLINCH_EXIT, State.NEUTRAL]
+		State.CLINCH_KNEE, State.CLINCH_HELD:
+			return new_state in [State.CLINCH_EXIT, State.NEUTRAL]
+		State.CLINCH_EXIT:
 			return new_state == State.NEUTRAL
 		State.NEUTRAL:
 			return new_state in [
-				State.CLINCH_EXIT,
 				State.CROUCHING,
 				State.BLOCKING,
 				State.CROUCH_BLOCKING,

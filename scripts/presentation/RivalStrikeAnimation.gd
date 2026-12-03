@@ -58,7 +58,7 @@ func present(sprite: Sprite2D, state: FighterFSM.State, t: float, move: FighterM
 	return true
 
 func _contact(move: FighterMoveData, strike: int) -> int:
-	match move.move_id:
+	match move.visual_id():
 		&"jab_basico", &"treinador_jab", &"opponent_basic_attack", &"crouch_punch": return 1
 		&"direto_basico", &"direto_de_ruptura", &"direto_de_interceptacao", &"contra_golpe", &"air_punch": return 2
 		&"cruzado_basico", &"cruzado_curto": return 3

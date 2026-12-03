@@ -1,6 +1,6 @@
 # Campanha do Khairo
 
-F5 abre a preparação. A campanha começa com Zairen na academia, segue por Varkai, Tazume, Názuri e Odrak no torneio, e termina na revanche com Zairen. Em combate, **1**, **2** e **3** ativam as técnicas dos espaços correspondentes.
+F5 abre a preparação. A campanha começa com Názuri, irmão de Khairo, na academia. No torneio, Khairo enfrenta Varkai, Tazume, Zairen e Odrak. A campanha termina na revanche entre os irmãos. Em combate, **1**, **2** e **3** ativam as técnicas dos espaços correspondentes.
 
 Cada primeira vitória no torneio dá 100 XP, um nível e um ponto de treino, e abre a aula da técnica do rival. A academia aceita um ponto para ganhar 5 de vida, 5 de estamina ou reduzir em 1 o custo de uma técnica equipada. O terceiro espaço abre no nível 4. O progresso é salvo em `user://campaign.json` após avanço, aprendizado, mudança de equipamento ou gasto de ponto.
 
@@ -21,11 +21,13 @@ O nome e os golpes do Treinador ficam na ficha `data/characters/treinador.tres`.
 
 | Etapa concluída | Aulas liberadas |
 | --- | --- |
-| Prólogo com Zairen | Retirada Curta e Direto de Interceptação |
+| Prólogo com Názuri | Retirada Curta e Direto de Interceptação |
 | Duelo com Varkai | Cruzado Curto, Avanço de Pressão e Sequência de Pressão |
 | Duelo com Tazume | Chute de Interceptação e Circular ao Corpo |
-| Semifinal com Názuri | Cotovelo de Entrada, Cotovelada Horizontal e Cotovelada Ascendente |
+| Semifinal com Zairen | Cotovelo de Entrada, Cotovelada Horizontal e Cotovelada Ascendente |
 | Final com Odrak | Joelhada de Pressão, Joelhada de Entrada e Joelhada ao Tronco |
+
+A vitória sobre Zairen na semifinal libera Resposta na Brecha para os slots. A vitória sobre Názuri na revanche libera Corte Neon.
 
 O Teep de Contenção empurra no acerto. A Circular ao Corpo gasta quatro pontos extras da estamina de quem bloqueia. A Joelhada ao Tronco tira oito de estamina em acerto limpo. Cada soco da Sequência de Pressão tem sua própria janela de defesa. A Joelhada de Entrada e o Direto de Interceptação deslocam Khairo durante a preparação. O avanço e a retirada respeitam as cordas e deixam o lutador exposto a interrupções.
 
@@ -177,7 +179,7 @@ Sequence: short guarded retreat to screen LEFT while the face, chest and fists s
 1. Abra a ficha em `data/characters/`. Os cinco arquivos correspondem aos nomes dos rivais.
 2. Arraste a cena visual para **Presentation Scene** no Inspector. A raiz dela herda `FighterPresentation`. O lutador carrega o visual ao entrar na luta, com a origem nos pés. A apresentação do Khairo é um exemplo de implementação.
 3. Configure **Body Size** e os recursos dos golpes se as proporções do rival pedirem. Cada `FighterMoveData` define a área de acerto, os tempos e a chave de animação que a cena visual recebe.
-4. Abra `data/campaign/khairo_campaign.tres` para trocar a arena, a escala visual, o prêmio ou o perfil de um encontro. O prólogo tem um perfil próprio de Zairen. Uma arena adicional pode partir de `CombatScene.tscn` e manter os mesmos nós de integração.
+4. Abra `data/campaign/khairo_campaign.tres` para trocar a arena, a escala visual, o prêmio ou o perfil de um encontro. O prólogo tem um perfil próprio de Názuri. Uma arena adicional pode partir de `CombatScene.tscn` e manter os mesmos nós de integração.
 
 As fichas já têm comportamento por regras e golpes provisórios. Odrak usa a joelhada como golpe independente nesta versão.
 

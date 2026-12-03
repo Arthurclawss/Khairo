@@ -18,6 +18,7 @@ enum ActionKind { STRIKE, FOOTWORK, GRAB }
 @export var move_id: StringName = &"basic_attack"
 @export var display_name: String = "Basic Attack"
 @export var animation_name: StringName = &"attack_light"
+@export var pose_id: StringName
 @export var action_kind: ActionKind = ActionKind.STRIKE
 
 @export_group("Cost and damage")
@@ -34,6 +35,7 @@ enum ActionKind { STRIKE, FOOTWORK, GRAB }
 @export_range(0.0, 1.0, 0.01) var followup_delay: float = 0.0
 ## Signed travel in pixels during the first startup.
 @export var step_distance: float = 0.0
+@export var followup_strike: FighterMoveData
 @export var clinch_compatible: bool = false
 
 @export_group("Collision")
@@ -59,3 +61,6 @@ func get_impact_kind(airborne: bool) -> ImpactKind:
 	if animation.begins_with("attack_kick"):
 		return ImpactKind.KICK
 	return ImpactKind.PUNCH
+
+func visual_id() -> StringName:
+	return move_id if pose_id.is_empty() else pose_id

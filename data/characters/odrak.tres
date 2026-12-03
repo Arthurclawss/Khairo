@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/data/RivalAIProfile.gd" id="2"]
 [ext_resource type="Resource" path="res://data/moves/opponent_basic_attack.tres" id="3_light"]
 [ext_resource type="Resource" path="res://data/moves/joelhada_de_pressao.tres" id="4_heavy"]
+[ext_resource type="Resource" path="res://data/moves/joelho_dourado.tres" id="signature"]
 
 [ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="move"]
 [ext_resource type="Resource" path="res://data/moves/joelhada_de_entrada.tres" id="joelhada_de_entrada"]
@@ -30,6 +31,7 @@ sequence_pause = 0.21
 
 [resource]
 script = ExtResource("1")
+signature_move = ExtResource("signature")
 character_id = &"odrak"
 presentation_scene = ExtResource("presentation")
 rival_techniques = Array[ExtResource("move")]([ExtResource("joelhada_de_entrada"), ExtResource("joelhada_ao_tronco")])

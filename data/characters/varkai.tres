@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/data/RivalAIProfile.gd" id="2"]
 [ext_resource type="Resource" path="res://data/moves/opponent_basic_attack.tres" id="3_light"]
 [ext_resource type="Resource" path="res://data/moves/cruzado_curto.tres" id="4_heavy"]
+[ext_resource type="Resource" path="res://data/moves/pressao_da_feira.tres" id="signature"]
 
 [ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="move"]
 [ext_resource type="Resource" path="res://data/moves/avanco_de_pressao.tres" id="avanco_de_pressao"]
@@ -30,6 +31,7 @@ sequence_pause = 0.53
 
 [resource]
 script = ExtResource("1")
+signature_move = ExtResource("signature")
 character_id = &"varkai"
 presentation_scene = ExtResource("presentation")
 rival_techniques = Array[ExtResource("move")]([ExtResource("avanco_de_pressao"), ExtResource("sequencia_de_pressao")])

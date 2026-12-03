@@ -86,8 +86,13 @@ func update_pose() -> void:
 		var first := mini(floori(_weight[row]), 2)
 		var blend := _weight[row] - first
 		var base_i := row * stride_v
+		# Rotate each painted cross-section as a unit. Blending endpoints
+		# independently narrows the knee as the femur and tibia rotate apart.
+		var center := _rest[base_i + COLS / 2]
+		var pivot := (transforms[first] * center).lerp(transforms[first + 1] * center, blend)
+		var basis := transforms[first].interpolate_with(transforms[first + 1], blend)
 		for i in range(base_i, base_i + stride_v):
-			_vertices[i] = (transforms[first] * _rest[i]).lerp(transforms[first + 1] * _rest[i], blend)
+			_vertices[i] = pivot + basis.basis_xform(_rest[i] - center)
 	polygon = _vertices
 
 # During footwork the painted leg follows hip and sole along a continuous curve.

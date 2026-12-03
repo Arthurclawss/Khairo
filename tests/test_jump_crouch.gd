@@ -103,6 +103,19 @@ func _test_khairo_crouch_and_air_presentation() -> void:
 	_check(rear_thigh.rotation < 0.0, "Airborne pose tucks rear thigh upward")
 	_check(jump_sprite != null and jump_sprite.visible and not art_root.visible, "Airborne shows JumpPoseSprite and hides ArtRoot")
 
+	var continuous := true
+	for speed in [-680, -510, -330, -150, 0, 180, 295, 410, 535, 650]:
+		for tick in 3:
+			rig.present(1.0 / 60, FighterFSM.State.AIRBORNE, Vector2(0, speed), 0, null)
+			continuous = continuous and rig.rear_shin.rotation > 0 and rig.lead_shin.rotation > 0
+	for tick in 20:
+		var state := FighterFSM.State.LANDING if tick < 6 else FighterFSM.State.NEUTRAL
+		rig.present(1.0 / 60, state, Vector2.ZERO, 0, null)
+		for shin in [rig.rear_shin, rig.lead_shin]:
+			continuous = continuous and shin.rotation > 0 and shin.rotation < deg_to_rad(76)
+	_check(continuous, "Both knees retain anatomical flexion through takeoff, descent, landing and idle")
+	_check(art_root.visible and not jump_sprite.visible, "Grounded guard fully replaces the aerial pose")
+
 	var crouch_punch := load("res://data/moves/crouch_punch.tres") as FighterMoveData
 	var crouch_kick := load("res://data/moves/crouch_kick.tres") as FighterMoveData
 	var air_punch := load("res://data/moves/air_punch.tres") as FighterMoveData

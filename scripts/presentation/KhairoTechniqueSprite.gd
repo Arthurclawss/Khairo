@@ -45,7 +45,7 @@ func _ready() -> void:
 func select_pose(state: FighterFSM.State, progress: float, move: FighterMoveData, strike: int) -> bool:
 	hide()
 	z_index = 5 if state in [FighterFSM.State.CLINCH_HOLD, FighterFSM.State.CLINCH_KNEE] else 1
-	var id := move.move_id if move != null else &""
+	var id := move.visual_id() if move != null else &""
 	var column := 0
 	match state:
 		FighterFSM.State.CLINCH_HOLD:

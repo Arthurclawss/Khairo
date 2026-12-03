@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/moves/opponent_basic_attack.tres" id="3_light"]
 [ext_resource type="Resource" path="res://data/moves/contra_golpe.tres" id="4_heavy"]
 [ext_resource type="Resource" path="res://data/moves/teep_de_contencao.tres" id="teep"]
+[ext_resource type="Resource" path="res://data/moves/resposta_do_irmao.tres" id="signature"]
 
 [ext_resource type="Script" path="res://scripts/data/FighterMoveData.gd" id="move"]
 [ext_resource type="Resource" path="res://data/moves/retirada_curta.tres" id="retirada_curta"]
@@ -31,6 +32,7 @@ sequence_pause = 0.18
 
 [resource]
 script = ExtResource("1")
+signature_move = ExtResource("signature")
 character_id = &"zairen"
 presentation_scene = ExtResource("presentation")
 rival_techniques = Array[ExtResource("move")]([ExtResource("retirada_curta"), ExtResource("direto_de_interceptacao"), ExtResource("teep")])

@@ -14,6 +14,8 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	_check(DATA.encounters[3].rival.character_id == &"zairen", "Zairen enfrenta Khairo na semifinal")
+	_check(DATA.encounters[5].rival == DATA.encounters[0].rival, "O irmão do prólogo retorna na revanche")
 	_test_progress()
 	_test_policy()
 	await _test_rival_styles()
@@ -43,7 +45,7 @@ func _test_progress() -> void:
 	_check(progress.reward_techniques().size() == 5, "Prólogo e primeira vitória liberam duas aulas Fimeu e três aulas de pressão")
 	_check(not progress.equip(1, "cruzado_curto"), "Bloqueia equipar recompensa antes da aula")
 	_check(progress.learn_technique("cruzado_curto"), "Treinador ensina a técnica desbloqueada")
-	_check(progress.known_techniques().size() == 3, "A técnica aprendida entra no repertório")
+	_check(progress.known_techniques().size() == 4, "O especial da vitória e a técnica da aula entram no repertório")
 	_check(progress.equip(1, "cruzado_curto"), "Equipa a recompensa da fase")
 	_check(progress.equip(0, "cruzado_curto") and progress.equipped[1].is_empty(), "Carga não duplica técnica")
 	_check(progress.train(&"technique", "cruzado_curto"), "Treino melhora técnica equipada")
@@ -68,7 +70,9 @@ func _test_progress() -> void:
 	_check(not reloaded.resolve_encounter(4, false), "Final do torneio é repetível")
 	_check(reloaded.resolve_encounter(4, true) and reloaded.level() == 5, "Vitória na final dá nível 5")
 	_check(not reloaded.resolve_encounter(5, false), "Revanche é repetível")
+	_check(not reloaded.equip(2, "corte_neon"), "Especial de Názuri fica reservado para a revanche")
 	_check(reloaded.resolve_encounter(5, true) and reloaded.next_encounter() == -1, "Vitória na revanche conclui a campanha")
+	_check(reloaded.equip(2, "corte_neon"), "Vitória sobre Názuri libera o Corte Neon")
 
 func _test_policy() -> void:
 	var policy := RivalPolicy.new()
@@ -174,8 +178,9 @@ func _test_campaign_scene() -> void:
 	(campaign.get_node("%Start") as Button).pressed.emit()
 	await physics_frame
 	var encounter := campaign.arena
-	_check(encounter != null and encounter.opponent.character_data.character_id == &"zairen", "Inicia prólogo contra Zairen")
-	_check(encounter.opponent.character_data.ai_profile == DATA.encounters[0].ai_override, "Carrega a dificuldade do prólogo")
+	_check(encounter != null and encounter.opponent.character_data.character_id == &"nazuri", "Inicia prólogo contra Názuri")
+	var tutorial := encounter.opponent.character_data.ai_profile
+	_check(tutorial.style == RivalAIProfile.Style.AMBUSH and tutorial.decision_interval == DATA.encounters[0].ai_override.decision_interval, "Prólogo usa o perfil Muay Sok de treino")
 	_check(encounter.fighter.character_data.light_attack.move_id == &"jab_basico", "O jab básico fica fora do repertório equipável")
 	_check(encounter.fighter.get_technique(0).move_id == &"direto_de_ruptura", "Aplica a primeira técnica equipada")
 	_check(encounter.fighter.get_technique(1).move_id == &"teep_de_contencao", "Aplica a segunda técnica equipada")
@@ -195,13 +200,25 @@ func _test_campaign_scene() -> void:
 	_check(campaign.progress.next_encounter() == 1 and campaign.arena == null, "Resultado volta à preparação da próxima fase")
 	(campaign.get_node("%Start") as Button).pressed.emit()
 	_check(campaign.arena.opponent.character_data.character_id == &"varkai", "A arena carrega Varkai pela ficha")
+	var signature := campaign.arena.opponent.character_data.signature_move
+	_check(campaign.arena.opponent.get_technique(0) == signature, "Varkai tem seu especial no primeiro atalho")
+	_check(not campaign.progress.equip(0, String(signature.move_id)), "Khairo não pode equipar antes da vitória")
 	campaign.arena.opponent.resources.take_raw_damage(1000.0)
+	_check((campaign.get_node("%Reward") as Label).text.contains(signature.display_name), "Vitória informa o especial liberado")
 	(campaign.get_node("%Continue") as Button).pressed.emit()
 	_check(campaign.progress.level() == 2 and campaign.progress.available_points() == 1, "Vitória no fluxo real concede recompensa")
+	var slot := campaign.get_node("%Loadout").get_child(0) as OptionButton
+	for option in slot.item_count:
+		if slot.get_item_metadata(option) == String(signature.move_id):
+			slot.select(option)
+			slot.item_selected.emit(option)
+			break
+	_check(campaign.progress.equipped[0] == String(signature.move_id), "Especial fica disponível no seletor de slots")
 	(campaign.get_node("%TrainStamina") as Button).pressed.emit()
 	_check(campaign.progress.stamina_upgrades == 1, "Academia aplica ponto de treino pela interface")
 	(campaign.get_node("%Start") as Button).pressed.emit()
 	_check(campaign.arena.opponent.character_data.character_id == &"tazume", "Vitória libera Tazume")
+	_check(campaign.arena.fighter.get_technique(0).move_id == signature.move_id, "Luta seguinte carrega o especial equipado")
 	_check(campaign.arena.fighter.resources.max_stamina == 105.0, "Nova fase usa os atributos do treino")
 	for index in range(2, DATA.encounters.size()):
 		var rival_id := DATA.encounters[index].rival.character_id
@@ -211,6 +228,17 @@ func _test_campaign_scene() -> void:
 		if index < DATA.encounters.size() - 1:
 			(campaign.get_node("%Start") as Button).pressed.emit()
 	_check(campaign.progress.next_encounter() == -1, "O fluxo real chega ao encerramento")
+	for index in range(1, DATA.encounters.size()):
+		var special := DATA.encounters[index].rival.signature_move
+		_check(special in campaign.progress.known_techniques(), "Campanha libera " + special.display_name)
+	var coach_move: FighterMoveData = DATA.trainer.signature_move
+	_check(coach_move not in campaign.progress.known_techniques(), "Especial do Treinador exige vitória no sparring")
+	campaign._start_training(false, null)
+	campaign.arena.opponent.resources.take_raw_damage(1000.0)
+	_check(campaign.progress.equip(2, String(coach_move.move_id)), "Vitória no sparring libera técnica equipável")
+	_check(campaign.progress.save(campaign_save_path()) == OK, "Salva os especiais equipados")
+	var loaded := CampaignProgress.new(DATA)
+	_check(loaded.load_save(campaign_save_path()) == OK and loaded.equipped == campaign.progress.equipped, "Especiais sobrevivem ao carregamento")
 	campaign.queue_free()
 	await process_frame
 	if FileAccess.file_exists(campaign_save_path()):

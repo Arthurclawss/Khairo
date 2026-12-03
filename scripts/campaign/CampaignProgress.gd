@@ -12,6 +12,7 @@ var health_upgrades: int = 0
 var stamina_upgrades: int = 0
 var technique_upgrades: Dictionary[String, int] = {}
 var _cleared := PackedStringArray()
+var trainer_defeated := false
 var _learned := PackedStringArray()
 
 func _init(data: CampaignData) -> void:
@@ -32,6 +33,7 @@ func is_cleared(index: int) -> bool:
 
 func reset(path: String = SAVE_PATH) -> void:
 	_cleared.clear()
+	trainer_defeated = false
 	_learned.clear()
 	health_upgrades = 0
 	stamina_upgrades = 0
@@ -69,6 +71,13 @@ func available_points() -> int:
 
 func known_techniques() -> Array[FighterMoveData]:
 	var moves := campaign.starting_techniques.duplicate()
+	for encounter in campaign.encounters:
+		var signature := encounter.rival.signature_move
+		if not encounter.allow_defeat:
+			if String(encounter.encounter_id) in _cleared and signature != null and not moves.has(signature):
+				moves.append(signature)
+	if trainer_defeated and campaign.trainer.signature_move != null:
+		moves.append(campaign.trainer.signature_move)
 	for move in reward_techniques():
 		if String(move.move_id) in _learned:
 			moves.append(move)
@@ -157,6 +166,7 @@ func save(path: String = SAVE_PATH) -> Error:
 		"cleared": Array(_cleared),
 		"equipped": Array(equipped),
 		"learned": Array(_learned),
+		"trainer_defeated": trainer_defeated,
 		"health_upgrades": health_upgrades,
 		"stamina_upgrades": stamina_upgrades,
 		"technique_upgrades": technique_upgrades,
@@ -193,6 +203,7 @@ func load_save(path: String = SAVE_PATH) -> Error:
 		if id not in cleared:
 			break
 		_cleared.append(id)
+	trainer_defeated = parsed.get("trainer_defeated", false) == true
 	_learned.clear()
 	for move in reward_techniques():
 		var id := String(move.move_id)

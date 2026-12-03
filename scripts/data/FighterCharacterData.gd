@@ -53,4 +53,5 @@ extends Resource
 @export var technique: FighterMoveData
 @export var rival_techniques: Array[FighterMoveData] = []
 
+@export var signature_move: FighterMoveData
 @export var full_muay_thai := false

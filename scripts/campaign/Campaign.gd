@@ -244,6 +244,16 @@ func _start_bout(index: int) -> void:
 	if encounter.ai_override != null:
 		rival = rival.duplicate() as FighterCharacterData
 		rival.ai_profile = encounter.ai_override
+	if rival != null and rival.ai_profile != null:
+		rival = rival.duplicate() as FighterCharacterData
+		var scaled_ai := rival.ai_profile.duplicate() as RivalAIProfile
+		var tier := clampi(index + 1, 1, 6)
+		scaled_ai.difficulty_tier = maxi(scaled_ai.difficulty_tier, tier)
+		scaled_ai.reaction_delay = maxf(0.08, scaled_ai.reaction_delay * (1.0 - 0.08 * float(tier - 1)))
+		scaled_ai.decision_interval = maxf(0.09, scaled_ai.decision_interval * (1.0 - 0.07 * float(tier - 1)))
+		scaled_ai.dodge_chance = minf(0.65, scaled_ai.dodge_chance + 0.05 * float(tier - 1))
+		scaled_ai.sequence_limit = mini(4, scaled_ai.sequence_limit + (1 if tier >= 4 else 0))
+		rival.ai_profile = scaled_ai
 	arena.configure_match(progress.player_for_bout(), rival, progress.loadout_for_bout(), encounter.visual_scale)
 	_enter_arena(encounter.title)
 
@@ -504,7 +514,14 @@ func _on_lesson_completed(technique: FighterMoveData) -> void:
 
 func _on_bout_finished(winner: FighterBase) -> void:
 	if _with_trainer:
-		_show_result("", "Voltar à academia")
+		var message := ""
+		if winner == arena.fighter and not arena.fighter.resources.practice_mode and not progress.trainer_defeated and data.trainer.signature_move != null:
+			progress.trainer_defeated = true
+			_save()
+			message = "%s liberado · Equipe na preparação" % data.trainer.signature_move.display_name
+			if not _save_error.is_empty():
+				message += "\n" + _save_error
+		_show_result(message, "Voltar à academia")
 		return
 	if _is_free_match:
 		_show_result("Vencedor: %s" % winner.character_data.display_name, "Voltar à preparação")
@@ -522,6 +539,9 @@ func _on_bout_finished(winner: FighterBase) -> void:
 			]
 		elif progress.next_encounter() < 0:
 			_reward_label.text = "Campanha concluída"
+		var signature := encounter.rival.signature_move
+		if not encounter.allow_defeat and won and signature != null:
+			_reward_label.text += "\n%s liberado · Equipe na preparação" % signature.display_name
 		var lessons := PackedStringArray()
 		if encounter.reward != null:
 			lessons.append(encounter.reward.display_name)

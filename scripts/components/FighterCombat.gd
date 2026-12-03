@@ -49,6 +49,11 @@ func pay_for_move(move: FighterMoveData, resources: FighterResources) -> bool:
 		_cooldowns[move.move_id] = move.cooldown_duration
 	return true
 
+func current_strike() -> FighterMoveData:
+	if current_move != null and strike_index == 1 and current_move.followup_strike != null:
+		return current_move.followup_strike
+	return current_move
+
 func startup_time() -> float:
 	return current_move.followup_delay if strike_index == 1 else current_move.startup_duration
 

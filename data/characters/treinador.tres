@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://data/moves/treinador_jab.tres" id="3"]
 [ext_resource type="Resource" path="res://data/moves/treinador_teep.tres" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/presentation/TrainerPresentation.tscn" id="5"]
+[ext_resource type="Resource" path="res://data/moves/teep_de_disciplina.tres" id="signature"]
 
 [ext_resource type="Resource" path="res://data/moves/direto_basico.tres" id="straight_attack"]
 [ext_resource type="Resource" path="res://data/moves/cruzado_basico.tres" id="hook_attack"]
@@ -29,6 +30,7 @@ dodge_interval = 1.15
 
 [resource]
 script = ExtResource("1")
+signature_move = ExtResource("signature")
 character_id = &"treinador"
 display_name = "Treinador"
 base_color = Color(0.23, 0.57, 0.49, 1)

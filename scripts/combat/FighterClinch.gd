@@ -11,6 +11,7 @@ const ACTIVE_PRESS_WINDOW := 0.35
 const KNEE_STARTUP := 0.25
 const LOCKOUT := 1.0
 const ESCAPE_COST := 10.0
+const MAX_CLINCH_DISTANCE := 88.0
 
 var holder: FighterBase
 var captive: FighterBase
@@ -48,6 +49,9 @@ func grab(a: FighterBase, b: FighterBase) -> void:
 	captive_presses = 0
 	holder_idle_time = 0.0
 	captive_idle_time = 0.0
+	_windup = 0.0
+	_knee = null
+	_escape = false
 	a.combat.cancel()
 	a.hitbox.deactivate()
 	for fighter in [a, b]:
@@ -97,7 +101,13 @@ func _physics_process(delta: float) -> void:
 	_lockout = maxf(0.0, _lockout - delta)
 	if not is_instance_valid(holder) or not is_instance_valid(captive):
 		if is_instance_valid(holder) or is_instance_valid(captive):
-			release_pair()
+			release_pair(&"interrupted")
+		return
+	if holder.is_defeated() or captive.is_defeated() or not holder.fsm.in_clinch() or not captive.fsm.in_clinch():
+		release_pair(&"interrupted")
+		return
+	if absf(holder.global_position.x - captive.global_position.x) > MAX_CLINCH_DISTANCE:
+		release_pair(&"distance")
 		return
 	elapsed += delta
 	holder_idle_time += delta
@@ -113,7 +123,10 @@ func _physics_process(delta: float) -> void:
 			var move := _knee
 			release_pair(&"knee")
 			a.attack_connected.emit(a, b, move)
-			return
+		return
+	if elapsed >= HOLD_LIMIT + KNEE_STARTUP + 0.3:
+		release_pair(&"timeout")
+		return
 	if elapsed >= IDLE_GRACE:
 		if holder_presses > 0 and holder_idle_time <= ACTIVE_PRESS_WINDOW and captive_idle_time >= IDLE_LOSS_TIME:
 			_resolve_struggle(true)
@@ -139,18 +152,31 @@ func _resolve_struggle(holder_won: bool) -> void:
 
 func release_pair(reason: StringName = &"interrupted") -> void:
 	var previous_holder := holder
-	if is_instance_valid(holder) and is_instance_valid(captive):
+	var pair := [holder, captive]
+	if is_instance_valid(holder) and is_instance_valid(captive) and reason != &"distance" and reason != &"interrupted":
 		_place_pair(12.0)
-	for fighter in [holder, captive]:
-		if is_instance_valid(fighter) and fighter.fsm.in_clinch():
-			fighter.fsm.cancel_to_neutral()
-			if reason != &"interrupted":
-				fighter.start_clinch_exit()
 	holder = null
 	captive = null
+	elapsed = 0.0
+	holder_presses = 0
+	captive_presses = 0
+	holder_idle_time = 0.0
+	captive_idle_time = 0.0
+	_windup = 0.0
 	_knee = null
 	_escape = false
 	_lockout = LOCKOUT
+	for fighter in pair:
+		if not is_instance_valid(fighter):
+			continue
+		fighter.velocity = Vector2.ZERO
+		fighter.receive_push(0.0)
+		fighter.combat.cancel()
+		fighter.hitbox.deactivate()
+		if fighter.fsm.in_clinch():
+			fighter.fsm.cancel_to_neutral()
+			if reason != &"interrupted" and not fighter.is_defeated():
+				fighter.start_clinch_exit()
 	if is_instance_valid(previous_holder):
 		ended.emit(reason, previous_holder)
 

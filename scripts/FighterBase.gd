@@ -70,6 +70,8 @@ var _attack_started_airborne: bool = false
 var _jump_requested_this_tick: bool = false
 var _jump_squat_remaining: float = 0.0
 var _jump_horizontal_axis: float = 0.0
+const CLINCH_EXIT_DURATION := 0.13
+var _clinch_exit_remaining := 0.0
 var _landing_remaining: float = 0.0
 
 func _ready() -> void:
@@ -164,7 +166,10 @@ func _physics_process(delta: float) -> void:
 		velocity.x = _push_speed
 		_push_speed = move_toward(_push_speed, 0.0, 1700.0 * delta)
 	if fsm.in_clinch():
-		velocity = Vector2.ZERO
+		if clinch == null or (clinch.holder != self and clinch.captive != self):
+			fsm.cancel_to_neutral()
+		else:
+			velocity = Vector2.ZERO
 	if _jump_requested_this_tick:
 		_is_grounded = false
 
@@ -223,7 +228,7 @@ func receive_push(speed: float) -> void:
 	_push_speed = speed
 
 func start_clinch_exit() -> void:
-	_landing_remaining = 0.13
+	_clinch_exit_remaining = CLINCH_EXIT_DURATION
 	fsm.request_state(FighterFSM.State.CLINCH_EXIT)
 
 func is_blocking() -> bool:
@@ -465,8 +470,8 @@ func _update_timed_states(delta: float) -> void:
 			if fsm.request_state(FighterFSM.State.AIRBORNE):
 				_jump_requested_this_tick = true
 	elif fsm.current_state == FighterFSM.State.CLINCH_EXIT:
-		_landing_remaining -= delta
-		if _landing_remaining <= 0.0:
+		_clinch_exit_remaining -= delta
+		if _clinch_exit_remaining <= 0.0:
 			fsm.request_state(FighterFSM.State.NEUTRAL)
 	elif fsm.current_state == FighterFSM.State.LANDING:
 		_landing_remaining -= delta
@@ -574,7 +579,7 @@ func _on_attack_phase_changed(
 		FighterCombat.Phase.ACTIVE:
 			fsm.request_state(FighterFSM.State.ATTACK_ACTIVE)
 			if move.action_kind != FighterMoveData.ActionKind.FOOTWORK:
-				_configure_hitbox(move)
+				_configure_hitbox(combat.current_strike())
 				hitbox.activate(combat.attack_id)
 		FighterCombat.Phase.RECOVERY:
 			hitbox.deactivate()
@@ -596,7 +601,7 @@ func _on_hitbox_target_detected(target_hurtbox: FighterHurtbox) -> void:
 	var defender := target_hurtbox.fighter as FighterBase
 	if defender == null or defender == self or combat.current_move == null:
 		return
-	attack_connected.emit(self, defender, combat.current_move)
+	attack_connected.emit(self, defender, combat.current_strike())
 
 func _on_state_changed(_old_state: FighterFSM.State, _new_state: FighterFSM.State) -> void:
 	if fsm.is_blocking() and _old_state not in [FighterFSM.State.BLOCKING, FighterFSM.State.CROUCH_BLOCKING]:
@@ -605,6 +610,11 @@ func _on_state_changed(_old_state: FighterFSM.State, _new_state: FighterFSM.Stat
 		if _opened_parry:
 			_parry_cooldown = 0.45
 	_sync_crouch_posture()
+	if _old_state == FighterFSM.State.CLINCH_EXIT:
+		_clinch_exit_remaining = 0.0
+	# The physics tick presents these transitions with its actual delta.
+	if _new_state in [FighterFSM.State.JUMP_SQUAT, FighterFSM.State.AIRBORNE, FighterFSM.State.LANDING] or _old_state == FighterFSM.State.LANDING:
+		return
 	_update_presentation()
 
 func _on_health_depleted() -> void:
@@ -626,7 +636,7 @@ func _presentation_progress() -> float:
 		FighterFSM.State.CLINCH_HELD:
 			return clampf(clinch.elapsed / FighterClinch.HOLD_LIMIT, 0.0, 1.0)
 		FighterFSM.State.CLINCH_EXIT:
-			return clampf(1.0 - _landing_remaining / 0.13, 0.0, 1.0)
+			return clampf(1.0 - _clinch_exit_remaining / CLINCH_EXIT_DURATION, 0.0, 1.0)
 		FighterFSM.State.CLINCH_KNEE:
 			return clinch.knee_progress()
 		FighterFSM.State.DODGE:
@@ -646,7 +656,7 @@ func _update_presentation(delta: float = 0.0) -> void:
 			fsm.current_state,
 			velocity,
 			_presentation_progress(),
-			combat.current_move
+			combat.current_strike()
 		)
 	else:
 		match fsm.current_state:

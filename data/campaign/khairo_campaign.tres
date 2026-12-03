@@ -64,8 +64,8 @@ filter_clip = true
 
 [sub_resource type="Resource" id="TutorialProfile"]
 script = ExtResource("ai")
-style_name = "Muay Fimeu"
-style = 4
+style_name = "Muay Sok"
+style = 2
 preferred_distance = Vector2(70, 94)
 reaction_delay = 0.46
 decision_interval = 0.35
@@ -78,9 +78,9 @@ script = ExtResource("encounter")
 encounter_id = &"prologo"
 extra_lessons = Array[ExtResource("move")]([ExtResource("retirada_curta"), ExtResource("direto_de_interceptacao")])
 title = "Prólogo · Academia dos irmãos"
-introduction = "Zairen ajeita as bandagens de Khairo. No primeiro treino, ele dá espaço para o irmão encontrar o próprio ritmo."
+introduction = "Názuri termina de enfaixar as mãos do irmão. «De novo, Khairo.» Ele abre a guarda por um instante, esperando que Khairo reconheça a abertura."
 backdrop = SubResource("stage_prologo")
-rival = ExtResource("zairen")
+rival = ExtResource("nazuri")
 allow_defeat = true
 ai_override = SubResource("TutorialProfile")
 
@@ -89,7 +89,7 @@ script = ExtResource("encounter")
 encounter_id = &"primeiro_duelo"
 extra_lessons = Array[ExtResource("move")]([ExtResource("avanco_de_pressao"), ExtResource("sequencia_de_pressao")])
 title = "Primeiro duelo · Ringue da feira"
-introduction = "Varkai sorri. Já reconheceu a guarda de Zairen nos gestos de Khairo. O gongo toca e ele encurta a distância."
+introduction = "Varkai sorri. Reconhece na guarda de Khairo o jeito de Názuri fechar os cotovelos. O gongo toca e ele encurta a distância."
 backdrop = SubResource("stage_primeiro_duelo")
 rival = ExtResource("varkai")
 grants_level = true
@@ -111,9 +111,9 @@ script = ExtResource("encounter")
 encounter_id = &"semifinal"
 extra_lessons = Array[ExtResource("move")]([ExtResource("cotovelada_horizontal"), ExtResource("cotovelada_ascendente")])
 title = "Semifinal · Arena Neon"
-introduction = "Názuri levanta a mão para a arquibancada. Quando as câmeras se afastam, avisa Khairo que estão vendendo a rivalidade entre os irmãos."
+introduction = "Zairen cumprimenta Khairo no centro do ringue. Enquanto o locutor provoca os irmãos pelo microfone, ele baixa a voz: «Seu irmão pode esperar. Presta atenção na minha mão da frente.»"
 backdrop = SubResource("stage_semifinal")
-rival = ExtResource("nazuri")
+rival = ExtResource("zairen")
 grants_level = true
 reward = ExtResource("cotovelo_de_entrada")
 
@@ -132,9 +132,9 @@ reward = ExtResource("joelhada_de_pressao")
 script = ExtResource("encounter")
 encounter_id = &"revanche"
 title = "Revanche · Academia ao anoitecer"
-introduction = "O público foi embora. Zairen fica para guardar o equipamento. Desta vez, é Khairo quem o convida para o último round."
+introduction = "O público foi embora. Názuri fica para guardar o equipamento. Khairo joga um par de luvas para o irmão: «De novo?» Názuri sorri e sobe no ringue."
 backdrop = SubResource("stage_revanche")
-rival = ExtResource("zairen")
+rival = ExtResource("nazuri")
 
 [resource]
 script = ExtResource("campaign")
