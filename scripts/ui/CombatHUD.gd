@@ -154,12 +154,18 @@ func _update_techniques() -> void:
 	_refresh_skill_slots(active_fighter)
 	if active_fighter != null and active_fighter.fsm.in_clinch() and active_fighter.clinch != null:
 		_showing_clinch = true
-		var my_presses := active_fighter.clinch.presses_for(active_fighter)
+		var my_score := active_fighter.clinch.clinch_score(active_fighter)
 		var opp := active_fighter.opponent
-		var opp_presses := active_fighter.clinch.presses_for(opp) if opp != null else 0
-		$ObjectiveLabel.text = "CLINCH! Aperte H rápido!  ·  Pressão: %d x %d  ·  %.1fs" % [
-			my_presses,
-			opp_presses,
+		var opp_score := active_fighter.clinch.clinch_score(opp) if opp != null else 0.0
+		var adv := "Equilibrado"
+		if my_score > opp_score + 0.4:
+			adv = "Vantagem sua"
+		elif opp_score > my_score + 0.4:
+			adv = "Rival dominando"
+		$ObjectiveLabel.text = "CLINCH! Aperte H rápido!  ·  Pressão: %.1f x %.1f (%s)  ·  %.1fs" % [
+			my_score,
+			opp_score,
+			adv,
 			active_fighter.clinch.time_remaining(),
 		]
 		return

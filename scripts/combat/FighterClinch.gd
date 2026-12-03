@@ -71,6 +71,21 @@ func register_press(fighter: FighterBase) -> void:
 		captive_presses += 1
 		captive_idle_time = 0.0
 
+func _phys_leverage(fighter: FighterBase) -> float:
+	if fighter == null or fighter.character_data == null:
+		return 1.0
+	var d := fighter.character_data
+	return d.weight_factor * 0.50 + d.height_factor * 0.25 + d.clinch_power * 0.25
+
+func clinch_score(fighter: FighterBase) -> float:
+	if fighter == holder:
+		var adv := maxf(0.0, (_phys_leverage(holder) - _phys_leverage(captive)) * 1.8)
+		return float(holder_presses) + adv
+	if fighter == captive:
+		var adv := maxf(0.0, (_phys_leverage(captive) - _phys_leverage(holder)) * 1.8)
+		return float(captive_presses) + adv
+	return 0.0
+
 func presses_for(fighter: FighterBase) -> int:
 	if fighter == holder:
 		return holder_presses
@@ -135,9 +150,11 @@ func _physics_process(delta: float) -> void:
 			_resolve_struggle(false)
 			return
 	if elapsed >= HOLD_LIMIT:
-		if holder_presses > captive_presses:
+		var h_score := clinch_score(holder)
+		var c_score := clinch_score(captive)
+		if h_score > c_score + 0.1:
 			_resolve_struggle(true)
-		elif captive_presses > holder_presses:
+		elif c_score > h_score + 0.1:
 			_resolve_struggle(false)
 		else:
 			release_pair(&"timeout")

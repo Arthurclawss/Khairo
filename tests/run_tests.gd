@@ -312,6 +312,7 @@ func _test_integrated_scene() -> void:
 		var fist_delta := knuckles - hitbox_center
 		_check(jab_sprite.visible and absf(fist_delta.x) <= half_hitbox.x and absf(fist_delta.y) <= half_hitbox.y, "Active jab overlaps the configured combat hitbox")
 		_test_side_kick_contact(fighter)
+		_test_khairo_mirror(fighter)
 		fighter.presentation.present(0.0, FighterFSM.State.NEUTRAL, Vector2.ZERO, 0.0, null)
 
 	fighter.request_heavy_attack()
@@ -355,6 +356,43 @@ func _test_side_kick_contact(fighter: FighterBase) -> void:
 				_check(sprite.is_visible_in_tree() and hitbox_rect.has_point(actual_heel) and hitbox_rect.has_point(actual_blade), "Visible foot meets hitbox: " + context)
 				_check(absf(sprite.to_global(sole).y - fighter.global_position.y) < 0.5, "Support foot stays grounded: " + context)
 	fighter.facing = original_facing
+	fighter._apply_facing()
+
+func _test_khairo_mirror(fighter: FighterBase) -> void:
+	var rig := fighter.presentation as KhairoPresentation
+	var original := fighter.facing
+	var poses := [FighterFSM.State.NEUTRAL, FighterFSM.State.BLOCKING, FighterFSM.State.LANDING]
+	var markers: Array[Node2D] = [rig.rear_thigh, rig.rear_shin, rig.rear_foot,
+		rig.lead_thigh, rig.lead_shin, rig.lead_foot, rig.torso, rig.head]
+	for state in poses:
+		var reference := PackedVector2Array()
+		var mesh_reference: Array[PackedVector2Array] = []
+		var matches := true
+		for direction in [1, -1, 1, -1, 1]:
+			fighter.facing = direction
+			fighter._apply_facing()
+			# Inspector and effects can read these decomposed properties between turns.
+			var rotation := fighter.visual_root.rotation
+			var visual_size := fighter.visual_root.scale.length()
+			matches = matches and is_finite(rotation) and visual_size > 0.0
+			rig.present(0.0, state, Vector2.ZERO, 0.0, null)
+			for j in markers.size():
+				var point := fighter.to_local(markers[j].global_position)
+				point.x *= direction
+				if reference.size() > j:
+					matches = matches and point.distance_to(reference[j]) < 0.05
+				else:
+					reference.append(point)
+			for skin in [rig._rear_skin, rig._lead_skin]:
+				var vertices: PackedVector2Array = skin.polygon
+				var reference_index := 0 if skin == rig._rear_skin else 1
+				if mesh_reference.size() > reference_index:
+					for j in vertices.size():
+						matches = matches and vertices[j].distance_to(mesh_reference[reference_index][j]) < 0.05
+				else:
+					mesh_reference.append(vertices)
+		_check(matches, "Khairo's joint and leg geometry remain symmetric when repeatedly switching sides: " + FighterFSM.State.keys()[state])
+	fighter.facing = original
 	fighter._apply_facing()
 
 func hitbox_has_illegal_self_hit(fighter: FighterBase) -> bool:

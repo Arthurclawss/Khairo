@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/campaign/khairo_campaign.tres" id="2"]
 [ext_resource type="Texture2D" path="res://img khairo/arena_muay_thai_stage.jpg" id="3"]
 [ext_resource type="Texture2D" path="res://img khairo/trainer/treinador_atlas.png" id="4"]
+[ext_resource type="Script" path="res://scripts/campaign/CutsceneOverlay.gd" id="5_cutscene"]
 
 [sub_resource type="AtlasTexture" id="TrainerPortrait"]
 atlas = ExtResource("4")
@@ -462,3 +463,14 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "Voltar à preparação"
+
+[node name="CutsceneOverlay" type="Control" parent="Interface"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("5_cutscene")

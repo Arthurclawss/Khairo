@@ -73,8 +73,31 @@ func _run() -> void:
 	_check(arena.clinch.holder == null and not a.fsm.in_clinch(), "KO during clinch releases attacker cleanly")
 	_check(a.fsm.current_state == FighterFSM.State.NEUTRAL, "Attacker returns to NEUTRAL after captive KO in clinch")
 
+	# Test 4: Heavy/tall fighter has physical leverage advantage in clinch over light fighter
+	var odrak_data := preload("res://data/characters/odrak.tres")
+	var tazume_data := preload("res://data/characters/tazume.tres")
+	var heavy_arena := arena_scene.instantiate() as CombatArena
+	heavy_arena.configure_match(tazume_data, odrak_data, [])
+	root.add_child(heavy_arena)
+	await _step_frames(heavy_arena, 3)
+	heavy_arena.fighter.input_enabled = false
+	heavy_arena.opponent.input_enabled = false
+	heavy_arena.clinch.grab(heavy_arena.fighter, heavy_arena.opponent)
+	heavy_arena.clinch.register_press(heavy_arena.fighter)
+	heavy_arena.clinch.register_press(heavy_arena.opponent)
+	_check(
+		heavy_arena.clinch.clinch_score(heavy_arena.opponent) > heavy_arena.clinch.clinch_score(heavy_arena.fighter),
+		"Heavier/taller fighter (Odrak) holds clinch leverage advantage over lighter fighter (Tazume)"
+	)
+	_check(
+		tazume_data.movement_speed > odrak_data.movement_speed and tazume_data.stamina_recovery_rate > odrak_data.stamina_recovery_rate and odrak_data.power_multiplier > tazume_data.power_multiplier and odrak_data.max_health > tazume_data.max_health,
+		"Lighter fighter is faster/recovers mana faster while heavy fighter has more HP and hits harder"
+	)
+	root.remove_child(heavy_arena)
+	heavy_arena.free()
+
 	root.remove_child(arena)
-	arena.queue_free()
+	arena.free()
 
 	if _failures > 0:
 		push_error("[CLINCH_TEST] FAIL: %d of %d checks" % [_failures, _checks])

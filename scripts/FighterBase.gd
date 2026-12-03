@@ -87,6 +87,7 @@ func _ready() -> void:
 	_lane_y = global_position.y
 	facing = initial_facing
 	_configure_body()
+	_apply_facing()
 	_setup_presentation()
 	resources.configure(character_data)
 	movement.configure(character_data)
@@ -109,7 +110,6 @@ func _ready() -> void:
 	fsm.state_changed.connect(_on_state_changed)
 	resources.health_depleted.connect(_on_health_depleted)
 
-	_apply_facing()
 	_update_presentation()
 
 func _physics_process(delta: float) -> void:
@@ -502,7 +502,13 @@ func _update_facing() -> void:
 		facing_changed.emit(facing)
 
 func _apply_facing() -> void:
-	visual_root.scale = Vector2(float(facing) * visual_scale, visual_scale)
+	# Reflect the whole rig at its origin. Node2D can decompose a negative X
+	# scale as a half-turn plus a negative Y scale.
+	visual_root.transform = Transform2D(
+		Vector2(facing * visual_scale, 0.0),
+		Vector2(0.0, visual_scale),
+		visual_root.position
+	)
 	front_point.position.x = absf(front_point.position.x) * facing
 	impact_point.position.x = absf(impact_point.position.x) * facing
 

@@ -43,20 +43,27 @@ const ROSTER_PATHS := [
 	"res://data/characters/treinador.tres",
 ]
 
+const CampaignCutscenesScript := preload("res://scripts/campaign/CampaignCutscenes.gd")
+
 var progress: CampaignProgress
 var arena: CombatArena
+var cutscenes_enabled: bool = DisplayServer.get_name() != "headless"
 var _active_index: int = -1
+var _last_bout_won: bool = false
 var _save_error: String
 var _with_trainer: bool = false
 var _is_free_match: bool = false
 var _suspended_bout: CombatArena
 var _suspended_process_mode: ProcessMode
+@onready var _cutscene: Control = %CutsceneOverlay
+var _cutscene_callback: Callable
 
 func _ready() -> void:
 	progress = CampaignProgress.new(data)
 	var load_error := progress.load_save(save_path)
 	if load_error != OK and load_error != ERR_FILE_NOT_FOUND:
 		_save_error = "Não foi possível carregar o progresso salvo."
+	_cutscene.finished.connect(_on_cutscene_finished)
 	_start_button.pressed.connect(_start_encounter)
 	_reset_button.pressed.connect(func() -> void: _reset_dialog.popup_centered())
 	_reset_dialog.confirmed.connect(_confirm_reset_progress)
@@ -82,6 +89,8 @@ func _ready() -> void:
 	_start_button.grab_focus()
 
 func _input(event: InputEvent) -> void:
+	if _cutscene != null and _cutscene.visible:
+		return
 	if event.is_action_pressed(&"ui_cancel"):
 		var focused := get_viewport().gui_get_focus_owner()
 		if focused is OptionButton and focused.get_popup().visible:
@@ -227,7 +236,29 @@ func _train(kind: StringName) -> void:
 
 func _start_encounter() -> void:
 	var next := progress.next_encounter()
-	_start_bout(next if next >= 0 else data.encounters.size() - 1)
+	var idx := next if next >= 0 else data.encounters.size() - 1
+	var encounter := data.encounters[idx]
+	if cutscenes_enabled:
+		var lines: Array[Dictionary] = CampaignCutscenesScript.pre_fight_lines(encounter, data.player)
+		if not lines.is_empty():
+			_play_cutscene(encounter.title, encounter.backdrop, lines, func() -> void: _start_bout(idx))
+			return
+	_start_bout(idx)
+
+func _play_cutscene(title: String, backdrop: Texture2D, lines: Array[Dictionary], on_done: Callable) -> void:
+	_preparation.hide()
+	_academy.hide()
+	_free_match_panel.hide()
+	_result.hide()
+	_arena_academy.hide()
+	_cutscene_callback = on_done
+	_cutscene.play(title, backdrop, lines, _portrait_for_character)
+
+func _on_cutscene_finished() -> void:
+	var cb := _cutscene_callback
+	_cutscene_callback = Callable()
+	if cb.is_valid():
+		cb.call()
 
 func _start_bout(index: int) -> void:
 	if arena != null or _suspended_bout != null:
@@ -527,6 +558,7 @@ func _on_bout_finished(winner: FighterBase) -> void:
 		_show_result("Vencedor: %s" % winner.character_data.display_name, "Voltar à preparação")
 		return
 	var won := winner == arena.fighter
+	_last_bout_won = won
 	var previous_level := progress.level()
 	var resolved := progress.resolve_encounter(_active_index, won)
 	_reward_label.text = ""
@@ -603,7 +635,20 @@ func _return_to_preparation() -> void:
 		_with_trainer = false
 		_show_academy()
 	else:
+		var was_free := _is_free_match
+		var idx := _active_index
+		var won := _last_bout_won
 		_is_free_match = false
+		_active_index = -1
+		if not was_free and cutscenes_enabled and idx >= 0 and idx < data.encounters.size():
+			var encounter := data.encounters[idx]
+			var post_lines: Array[Dictionary] = CampaignCutscenesScript.post_fight_lines(encounter, won, data.player)
+			if not post_lines.is_empty():
+				_play_cutscene(encounter.title, encounter.backdrop, post_lines, func() -> void:
+					_show_preparation()
+					_start_button.grab_focus()
+				)
+				return
 		_show_preparation()
 		_start_button.grab_focus()
 

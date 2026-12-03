@@ -132,6 +132,7 @@ var _crouch_blend: float = 0.0
 var _jump_blend: float = 0.0
 var _landing_squash: float = 0.0
 var _was_airborne: bool = false
+var _art_facing := 0.0
 var _walk_blend: float = 0.0
 var _walk_drop: float = 0.0
 var _ko_time: float = 0.0
@@ -272,6 +273,12 @@ func present(
 	phase_progress: float,
 	move: FighterMoveData
 ) -> void:
+	var facing := signf(global_transform.x.x)
+	if facing != _art_facing:
+		_art_facing = facing
+		_walk_blend = 0.0
+		for history in [_tech_ghost_history, _punch_ghost_history, _kick_ghost_history, _pose_ghost_history]:
+			history.clear()
 	_time += delta
 	update_step(delta, state, velocity.x, WALK_STRIDE)
 	if _technique_sprite.select_pose(state, phase_progress, move, strike_index):
@@ -360,7 +367,8 @@ func present(
 	var ghost_source := _apply_extra_pose_visuals(state, velocity, phase_progress, move, kick_blend)
 	_apply_punch_visuals(state, phase_progress, is_punch_phase)
 	if not is_punch_phase:
-		art_root.scale = Vector2.ONE
+		var sq := _landing_squash * 0.05
+		art_root.scale = Vector2(1.0 + sq, 1.0 - sq)
 	_update_kick_ghosts(delta, kick_blend, is_side_kick_phase)
 	_update_pose_ghosts(delta, ghost_source)
 	# Golpes seguem o relogio do combate; filtrar outra vez atrasaria o contato.
@@ -388,9 +396,6 @@ func present(
 		_walk_drop = 0.0
 	_rear_skin.update_pose()
 	_lead_skin.update_pose()
-	if not is_punch_phase and _landing_squash > 0.001:
-		var sq := _landing_squash * 0.05
-		art_root.scale = Vector2(1.0 + sq, 1.0 - sq)
 	_update_punch_ghosts(delta, state, phase_progress, is_punch_phase)
 
 func _apply_guard_shuffle(pose: Dictionary, delta: float) -> void:
@@ -1003,7 +1008,7 @@ func _update_motion_blends(
 		_crouch_blend = crouch_target
 		_jump_blend = jump_target
 		_landing_squash = 0.0
-		_was_airborne = jump_target > 0.5
+		_was_airborne = state == FighterFSM.State.AIRBORNE or is_air_move
 		return
 
 	var grounded_now := jump_target < 0.5 and state in [
@@ -1305,7 +1310,8 @@ func _apply_punch_visuals(
 	is_punch_phase: bool
 ) -> void:
 	if not is_punch_phase:
-		art_root.scale = Vector2.ONE
+		var sq := _landing_squash * 0.05
+		art_root.scale = Vector2(1.0 + sq, 1.0 - sq)
 		return
 	var t := clampf(phase_progress, 0.0, 1.0)
 	match state:
@@ -1343,13 +1349,10 @@ func _update_punch_ghosts(
 		_punch_ghost_timer += delta
 		if _punch_ghost_history.is_empty() or _punch_ghost_timer >= PUNCH_GHOST_SAMPLE_INTERVAL:
 			_punch_ghost_timer = 0.0
+			var rig_from_world := global_transform.affine_inverse()
 			_punch_ghost_history.push_front({
-				"upper_pos": to_local(rear_upper_sprite.global_position),
-				"upper_rot": rear_upper_sprite.global_rotation - global_rotation,
-				"upper_scale": rear_upper_sprite.scale * art_root.scale * Vector2(1.05, 0.96),
-				"fore_pos": to_local(rear_fore_sprite.global_position),
-				"fore_rot": rear_fore_sprite.global_rotation - global_rotation,
-				"fore_scale": rear_fore_sprite.scale * art_root.scale * Vector2(1.06, 0.96),
+				"upper_transform": rig_from_world * rear_upper_sprite.global_transform,
+				"fore_transform": rig_from_world * rear_fore_sprite.global_transform,
 				"alpha": 0.40,
 			})
 			if _punch_ghost_history.size() > PUNCH_GHOST_COUNT + 1:
@@ -1366,15 +1369,11 @@ func _update_punch_ghosts(
 			var snap: Dictionary = _punch_ghost_history[hist_index]
 			var tint := Color(1.0, 0.94, 0.88, float(snap["alpha"]))
 			upper_ghost.visible = true
-			upper_ghost.position = snap["upper_pos"]
-			upper_ghost.rotation = snap["upper_rot"]
-			upper_ghost.scale = snap["upper_scale"]
+			upper_ghost.transform = snap["upper_transform"]
 			upper_ghost.modulate = tint
 
 			fore_ghost.visible = true
-			fore_ghost.position = snap["fore_pos"]
-			fore_ghost.rotation = snap["fore_rot"]
-			fore_ghost.scale = snap["fore_scale"]
+			fore_ghost.transform = snap["fore_transform"]
 			fore_ghost.modulate = tint
 		else:
 			upper_ghost.visible = false

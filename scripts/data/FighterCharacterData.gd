@@ -11,6 +11,10 @@ extends Resource
 
 @export_group("Body")
 @export var body_size: Vector2 = Vector2(36.0, 80.0)
+@export_range(0.7, 1.4, 0.02) var height_factor: float = 1.0
+@export_range(0.7, 1.5, 0.02) var weight_factor: float = 1.0
+@export_range(0.7, 1.4, 0.02) var power_multiplier: float = 1.0
+@export_range(0.7, 1.5, 0.02) var clinch_power: float = 1.0
 
 @export_group("Presentation")
 @export var presentation_scene: PackedScene

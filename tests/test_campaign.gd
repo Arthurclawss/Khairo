@@ -22,6 +22,7 @@ func _run() -> void:
 	await _test_stage_presentations()
 	await _test_policy_in_arena()
 	await _test_campaign_scene()
+	await _test_cutscenes()
 	if FileAccess.file_exists(_save_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
 	if _failures > 0:
@@ -243,6 +244,48 @@ func _test_campaign_scene() -> void:
 	await process_frame
 	if FileAccess.file_exists(campaign_save_path()):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(campaign_save_path()))
+
+const CampaignCutscenesScript := preload("res://scripts/campaign/CampaignCutscenes.gd")
+
+func _test_cutscenes() -> void:
+	for encounter in DATA.encounters:
+		var lines: Array[Dictionary] = CampaignCutscenesScript.pre_fight_lines(encounter, DATA.player)
+		_check(not lines.is_empty(), "Cutscene pré-luta existe para %s" % encounter.encounter_id)
+	var cutscene_save := _save_path + ".cutscene"
+	var campaign := SCENE.instantiate() as Campaign
+	campaign.save_path = cutscene_save
+	root.add_child(campaign)
+	await process_frame
+	campaign.cutscenes_enabled = true
+	(campaign.get_node("%Start") as Button).pressed.emit()
+	await process_frame
+	await process_frame
+	var overlay: Control = campaign._cutscene
+	var vp_size := campaign.get_viewport().get_visible_rect().size
+	_check(overlay != null and overlay.visible and campaign.arena == null, "Cutscene pré-luta abre antes do combate")
+	_check(overlay.size.is_equal_approx(vp_size), "Cutscene ocupa a tela inteira")
+	_check(overlay._bottom_panel.size.x >= overlay.size.x and overlay._bottom_panel.size.y >= 180.0, "Barra branca ocupa toda a largura inferior")
+	_check(overlay.current_speaker_name() == "Názuri" and overlay.current_portrait() != null, "Názuri aparece falando com retrato")
+	overlay.advance()
+	overlay.advance()
+	_check(overlay.current_speaker_name() == "Khairo" and overlay.current_portrait() != null, "Troca de fala alterna retrato para Khairo")
+	overlay.skip()
+	await physics_frame
+	_check(not overlay.visible and campaign.arena != null, "Pular cutscene inicia a luta")
+	campaign.arena.opponent.resources.take_raw_damage(1000.0)
+	(campaign.get_node("%Continue") as Button).pressed.emit()
+	await process_frame
+	_check(overlay.visible and overlay.current_speaker_name() == "Khairo", "Pós-luta do prólogo inicia cutscene da virada")
+	overlay.advance()
+	overlay.advance()
+	_check(overlay.current_speaker_name() == "Názuri" and overlay.current_text().contains("Baixou a guarda"), "Cutscene mostra a virada de Názuri após derrota dele no jogo")
+	overlay.skip()
+	await process_frame
+	_check(not overlay.visible and campaign.get_node("%Preparation").visible, "Fim da cutscene pós-luta retorna à preparação")
+	campaign.queue_free()
+	await process_frame
+	if FileAccess.file_exists(cutscene_save):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(cutscene_save))
 
 func campaign_save_path() -> String:
 	return _save_path + ".scene"

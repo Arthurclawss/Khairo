@@ -21,6 +21,7 @@ var rear_pitch := 0.0
 # Fator opcional do comprimento do ciclo; 1.0 mantem o comportamento comum dos rivais.
 var cycle_scale := 1.0
 var _last_walk_x := 0.0
+var _walk_facing := 0.0
 const PLANT_DURATION := 0.15
 var _plant_lead := Vector2.ZERO
 var _plant_rear := Vector2.ZERO
@@ -31,10 +32,12 @@ var _lift_blend := 0.0
 
 func update_step(delta: float, state: FighterFSM.State, speed: float, stride: float) -> void:
 	var expected := speed * delta
-	var travel := clampf(global_position.x - _last_walk_x, minf(0, expected), maxf(0, expected)) * signf(global_transform.x.x)
+	var facing := signf(global_transform.x.x)
+	var travel := clampf(global_position.x - _last_walk_x, minf(0, expected), maxf(0, expected)) * facing
 	if delta > 0.0:
 		_last_walk_x = global_position.x
-	if state != FighterFSM.State.NEUTRAL:
+	if state != FighterFSM.State.NEUTRAL or facing != _walk_facing:
+		_walk_facing = facing
 		step_direction = 0
 		step_phase = 0.0
 		planting = false
@@ -42,8 +45,10 @@ func update_step(delta: float, state: FighterFSM.State, speed: float, stride: fl
 		rear_step = Vector2.ZERO
 		_lead_carry = Vector2.ZERO
 		_rear_carry = Vector2.ZERO
+		_plant_time = 0.0
 		_sample_body(1.0, 0.0, 0.0)
-		return
+		if state != FighterFSM.State.NEUTRAL:
+			return
 	if delta <= 0:
 		return
 	var threshold := 12.0 if step_direction else 25.0
