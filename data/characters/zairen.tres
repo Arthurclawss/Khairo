@@ -46,6 +46,7 @@ weight_factor = 1.08
 power_multiplier = 1.08
 clinch_power = 1.1
 ai_profile = SubResource("RivalProfile")
+ai_clinch_presses_per_second = 6.0
 movement_speed = 139.0
 max_health = 108.0
 max_stamina = 100.0

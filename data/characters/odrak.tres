@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/data/FighterCharacterData.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/presentation/Odrak.tscn" id="presentation"]
 [ext_resource type="Script" path="res://scripts/data/RivalAIProfile.gd" id="2"]
-[ext_resource type="Resource" path="res://data/moves/opponent_basic_attack.tres" id="3_light"]
+[ext_resource type="Resource" path="res://data/moves/opponent_quick_jab.tres" id="3_light"]
 [ext_resource type="Resource" path="res://data/moves/joelhada_de_pressao.tres" id="4_heavy"]
 [ext_resource type="Resource" path="res://data/moves/joelho_dourado.tres" id="signature"]
 
@@ -42,6 +42,7 @@ weight_factor = 1.38
 power_multiplier = 1.65
 clinch_power = 1.42
 ai_profile = SubResource("RivalProfile")
+ai_clinch_presses_per_second = 8.0
 movement_speed = 106.0
 jump_velocity = 845.0
 gravity = 2050.0

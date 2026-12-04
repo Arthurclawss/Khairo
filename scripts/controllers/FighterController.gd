@@ -12,5 +12,8 @@ func setup(fighter: CharacterBody2D) -> void:
 func set_target(_target: Node2D) -> void:
 	pass
 
+func reset_for_round(target: Node2D) -> void:
+	set_target(target)
+
 func sample(_delta: float, intent: FighterIntent) -> void:
 	intent.clear()

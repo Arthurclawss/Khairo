@@ -91,9 +91,13 @@ func select_pose(state: FighterFSM.State, progress: float, move: FighterMoveData
 		return false
 	var data: Array = POSES[id]
 	var anchor: Vector2 = data[2][column]
-	if state in [FighterFSM.State.CLINCH_HELD, FighterFSM.State.CLINCH_HOLD, FighterFSM.State.CLINCH_KNEE]:
+	var ratio: float = STANDING_HEIGHT / float(ROW_HEIGHTS[data[0]][data[1]])
+	if state in [FighterFSM.State.CLINCH_HELD, FighterFSM.State.CLINCH_HOLD, FighterFSM.State.CLINCH_KNEE, FighterFSM.State.CLINCH_EXIT]:
 		anchor.x += 27.0
-	_draw_cell(data[0], Vector2i(column, data[1]), 418, anchor, STANDING_HEIGHT / ROW_HEIGHTS[data[0]][data[1]])
+		ratio *= 0.86
+	elif id == &"clinch":
+		ratio *= 0.86
+	_draw_cell(data[0], Vector2i(column, data[1]), 418, anchor, ratio)
 	return true
 
 func _punch_frame(state: FighterFSM.State, progress: float, atlas: Texture2D) -> void:

@@ -61,6 +61,7 @@ var _hit_stun_remaining: float = 0.0
 var _hit_stun_duration: float = 0.0
 var _dodge_elapsed: float = 0.0
 var _dodge_direction: float = 0.0
+var _round_spawn: Vector2
 var _lane_y: float = 0.0
 var _button_attack: StringName
 var _is_grounded: bool = true
@@ -84,11 +85,12 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 
+	_round_spawn = position
 	_lane_y = global_position.y
 	facing = initial_facing
-	_configure_body()
 	_apply_facing()
 	_setup_presentation()
+	_configure_body()
 	resources.configure(character_data)
 	movement.configure(character_data)
 	hurtbox.configure(self, team_id)
@@ -200,7 +202,43 @@ func _physics_process(delta: float) -> void:
 			attack_connected.emit(self, opponent, active_move)
 
 	_sync_crouch_posture()
+	if hitbox.active and active_move != null:
+		_configure_hitbox(active_move)
 	_update_presentation(delta)
+
+func reset_for_round() -> void:
+	combat.reset_for_round()
+	hitbox.deactivate()
+	_intent.clear()
+	_button_attack = &""
+	velocity = Vector2.ZERO
+	position = _round_spawn
+	reset_physics_interpolation()
+	facing = initial_facing
+	_apply_facing()
+	_is_grounded = true
+	set_collision_layer_value(1, true)
+	set_collision_mask_value(1, true)
+	_push_speed = 0.0
+	_parry_cooldown = 0.0
+	_opened_parry = false
+	_block_time = 0.0
+	_hit_stun_remaining = 0.0
+	_hit_stun_duration = 0.0
+	_dodge_elapsed = 0.0
+	_dodge_direction = 0.0
+	_jump_requested_this_tick = false
+	_jump_squat_remaining = 0.0
+	_jump_horizontal_axis = 0.0
+	_landing_remaining = 0.0
+	_clinch_exit_remaining = 0.0
+	_attack_started_crouched = false
+	_attack_started_airborne = false
+	resources.configure(character_data)
+	fsm.reset_for_round()
+	_sync_crouch_posture()
+	controller.reset_for_round(opponent)
+	_update_presentation()
 
 func set_opponent(new_opponent: FighterBase) -> void:
 	opponent = new_opponent
@@ -213,11 +251,11 @@ func get_attack_reach() -> float:
 	var move := character_data.light_attack if character_data != null else null
 	if move == null:
 		return 45.0
-	return absf(move.hitbox_offset.x) + move.hitbox_size.x * 0.5 + character_data.body_size.x * 0.25
+	return _strike_bounds(move).end.x + character_data.body_size.x * 0.25
 
 func get_move_reach(move: FighterMoveData) -> float:
 	var target_width := opponent.character_data.body_size.x if is_instance_valid(opponent) else 0.0
-	return absf(move.hitbox_offset.x) + (move.hitbox_size.x + target_width) * 0.5
+	return _strike_bounds(move).end.x + target_width * 0.5
 
 var technique_page := 0
 
@@ -552,9 +590,13 @@ func _apply_body_dimensions(height: float) -> void:
 	if body_shape != null:
 		body_shape.size = Vector2(width, height)
 	if hurt_shape != null:
-		hurt_shape.size = Vector2(width, height)
+		var guard_height := character_data.body_size.y
+		if presentation != null:
+			guard_height = maxf(guard_height, presentation.guard_height() * visual_scale)
+		var hurt_height := guard_height * (height / character_data.body_size.y)
+		hurt_shape.size = Vector2(width, hurt_height)
+		hurtbox_collider.position.y = -hurt_height * 0.5
 	body_collider.position.y = body_center_y
-	hurtbox_collider.position.y = body_center_y
 	body_placeholder.polygon = PackedVector2Array([
 		Vector2(-half_width, body_top),
 		Vector2(half_width, body_top),
@@ -575,14 +617,26 @@ func _setup_presentation() -> void:
 	presentation.configure(character_data)
 	body_placeholder.visible = false
 
+func _strike_bounds(move: FighterMoveData, strike: int = 0, progress: float = 0.5) -> Rect2:
+	var center := Vector2(absf(move.hitbox_offset.x), move.hitbox_offset.y)
+	var bounds := Rect2(center - move.hitbox_size * 0.5, move.hitbox_size)
+	if presentation == null or move.action_kind != FighterMoveData.ActionKind.STRIKE:
+		return bounds
+	var contact := presentation.strike_contact(move, strike, progress) * visual_scale
+	if not contact.is_finite() or contact.x <= 0.0:
+		return bounds
+	# Keep useful close contact behind the limb, with a small margin around the contact point.
+	var left := maxf(0.0, minf(bounds.position.x, contact.x - move.hitbox_size.x * 0.75))
+	var right := contact.x + clampf(move.hitbox_size.x * 0.18, 6.0, 16.0)
+	return Rect2(left, contact.y - move.hitbox_size.y * 0.5, right - left, move.hitbox_size.y)
+
 func _configure_hitbox(move: FighterMoveData) -> void:
+	var bounds := _strike_bounds(move, combat.strike_index, combat.get_phase_progress())
 	var shape := hitbox_collider.shape as RectangleShape2D
 	if shape != null:
-		shape.size = move.hitbox_size
-	hitbox_collider.position = Vector2(
-		absf(move.hitbox_offset.x) * facing,
-		move.hitbox_offset.y
-	)
+		shape.size = bounds.size
+	var center := bounds.get_center()
+	hitbox_collider.position = Vector2(center.x * facing, center.y)
 
 func _on_attack_phase_changed(
 	phase: FighterCombat.Phase,
@@ -595,7 +649,6 @@ func _on_attack_phase_changed(
 		FighterCombat.Phase.ACTIVE:
 			fsm.request_state(FighterFSM.State.ATTACK_ACTIVE)
 			if move.action_kind == FighterMoveData.ActionKind.STRIKE:
-				_configure_hitbox(combat.current_strike())
 				hitbox.activate(combat.attack_id)
 		FighterCombat.Phase.RECOVERY:
 			hitbox.deactivate()
@@ -622,7 +675,7 @@ func _on_hitbox_target_detected(target_hurtbox: FighterHurtbox) -> void:
 func _on_state_changed(_old_state: FighterFSM.State, _new_state: FighterFSM.State) -> void:
 	if fsm.is_blocking() and _old_state not in [FighterFSM.State.BLOCKING, FighterFSM.State.CROUCH_BLOCKING]:
 		_block_time = 0.0
-		_opened_parry = _parry_cooldown <= 0.0
+		_opened_parry = _intent.guard_can_parry and _parry_cooldown <= 0.0
 		if _opened_parry:
 			_parry_cooldown = 0.45
 	_sync_crouch_posture()

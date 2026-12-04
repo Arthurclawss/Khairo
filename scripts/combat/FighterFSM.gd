@@ -139,6 +139,10 @@ func enter_defeated() -> void:
 	if current_state != State.DEFEATED:
 		_change_state(State.DEFEATED)
 
+func reset_for_round() -> void:
+	if current_state != State.NEUTRAL:
+		_change_state(State.NEUTRAL)
+
 func _change_state(new_state: State) -> void:
 	var old_state := current_state
 	current_state = new_state

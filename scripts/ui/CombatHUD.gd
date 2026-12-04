@@ -18,14 +18,16 @@ signal punch_pressed(action: StringName)
 @onready var commands_panel: PanelContainer = $CommandsPanel
 @onready var close_commands_button: Button = $CommandsPanel/Margin/Layout/CloseCommandsButton
 @onready var skill_slots_box: HBoxContainer = $SkillSlots
+@onready var clinch_panel: PanelContainer = $ClinchPanel
+@onready var _clinch_prompt: Label = %ClinchPrompt
+@onready var _clinch_player_score: Label = %ClinchPlayerScore
+@onready var _clinch_rival_score: Label = %ClinchRivalScore
+@onready var _clinch_player_bar: ProgressBar = %ClinchPlayerBar
+@onready var _clinch_rival_bar: ProgressBar = %ClinchRivalBar
 
 var _fighter_resources: FighterResources
 var _opponent_resources: FighterResources
-var _campaign_fighter: FighterBase
 var _clinch_fighter: FighterBase
-var _showing_clinch: bool = false
-var _encounter_title: String
-var _lesson_prompt: String
 var _commands_open: bool = false
 
 const _COMBAT_ACTIONS := [
@@ -99,6 +101,9 @@ func _apply_hud_styles() -> void:
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(8)
 	commands_panel.add_theme_stylebox_override("panel", panel_style)
+	clinch_panel.add_theme_stylebox_override("panel", panel_style)
+	_style_bar(_clinch_player_bar, Color(0.18, 0.78, 0.42), Color(0.12, 0.14, 0.18, 0.92))
+	_style_bar(_clinch_rival_bar, Color(0.86, 0.25, 0.25), Color(0.12, 0.14, 0.18, 0.92))
 
 func _style_bar(bar: ProgressBar, fill_color: Color, bg_color: Color) -> void:
 	var bg := StyleBoxFlat.new()
@@ -123,12 +128,16 @@ func setup(fighter_data: FighterResources, opponent_data: FighterResources) -> v
 
 func _process(_delta: float) -> void:
 	_update_bars()
-	if _campaign_fighter != null or _clinch_fighter != null:
+	if _clinch_fighter != null:
 		_update_techniques()
 
 func show_result(message: String) -> void:
 	result_label.text = message
 	result_label.visible = true
+
+func set_round_score(number: int, player_wins: int, opponent_wins: int) -> void:
+	$RoundScore.text = "ROUND %d  ·  %d × %d" % [number, player_wins, opponent_wins]
+	$RoundScore.show()
 
 func set_fighters(player_name: String, rival_name: String) -> void:
 	$FighterLabel.text = player_name.to_upper()
@@ -140,38 +149,37 @@ func set_clinch_fighter(fighter: FighterBase) -> void:
 		kick_button.text = "Chute Aéreo [C]"
 
 func show_encounter(title: String, fighter: FighterBase) -> void:
-	_encounter_title = title
-	_campaign_fighter = fighter
 	_clinch_fighter = fighter
+	$ObjectiveLabel.text = title
 	_update_techniques()
 
 func show_lesson(prompt: String) -> void:
-	_campaign_fighter = null
-	_lesson_prompt = prompt
 	$ObjectiveLabel.text = prompt
 
 func _update_techniques() -> void:
-	var active_fighter := _campaign_fighter if _campaign_fighter != null else _clinch_fighter
-	_refresh_skill_slots(active_fighter)
-	if active_fighter != null and active_fighter.fsm.in_clinch() and active_fighter.clinch != null:
-		_showing_clinch = true
-		var pair := active_fighter.clinch
-		if pair.knee_attacker != null:
-			$ObjectiveLabel.text = "Clinch vencido · Joelhada!" if pair.knee_attacker == active_fighter else "Rival venceu o clinch · Joelhada!"
-		else:
-			$ObjectiveLabel.text = "CLINCH · Aperte H repetidamente · %d x %d · %.1fs" % [
-				pair.presses_for(active_fighter),
-				pair.presses_for(active_fighter.opponent),
-				pair.time_remaining(),
-			]
+	_refresh_skill_slots(_clinch_fighter)
+	_update_clinch(_clinch_fighter)
+
+func _update_clinch(fighter: FighterBase) -> void:
+	if not is_instance_valid(fighter) or not fighter.fsm.in_clinch() or fighter.clinch == null:
+		clinch_panel.hide()
 		return
-	if _campaign_fighter == null:
-		if _showing_clinch:
-			_showing_clinch = false
-			$ObjectiveLabel.text = _lesson_prompt
-		return
-	_showing_clinch = false
-	$ObjectiveLabel.text = _encounter_title
+	var pair := fighter.clinch
+	var player_presses := pair.presses_for(fighter)
+	var rival_presses := pair.presses_for(fighter.opponent)
+	# Keep the same scale on both sides, and leave room for unusually fast tapping.
+	var maximum := maxi(24, ceili(maxi(player_presses, rival_presses) / 8.0) * 8)
+	_clinch_player_bar.max_value = maximum
+	_clinch_rival_bar.max_value = maximum
+	_clinch_player_bar.value = player_presses
+	_clinch_rival_bar.value = rival_presses
+	_clinch_player_score.text = "Você · %s · %d" % [fighter.character_data.display_name, player_presses]
+	_clinch_rival_score.text = "IA · %s · %d" % [fighter.opponent.character_data.display_name, rival_presses]
+	if pair.knee_attacker == null:
+		_clinch_prompt.text = "CLINCH · Aperte H repetidamente · %.1f s" % pair.time_remaining()
+	else:
+		_clinch_prompt.text = "CLINCH · %s venceu a disputa!" % pair.knee_attacker.character_data.display_name
+	clinch_panel.show()
 
 func _refresh_skill_slots(fighter: FighterBase) -> void:
 	if skill_slots_box == null:
@@ -189,9 +197,9 @@ func _refresh_skill_slots(fighter: FighterBase) -> void:
 		var bg := Color(0.08, 0.10, 0.14, 0.82)
 		if move == null:
 			if fighter != null and i == 2 and loadout_size < 3:
-				label.text = "[3] Bloqueado\n(Desbloqueia Nv.4)"
+				label.text = "[9] Bloqueado\n(Desbloqueia Nv.4)"
 			else:
-				label.text = "[%d] Vazio" % [i + 1]
+				label.text = "[%d] Vazio" % [i + 7]
 			label.modulate = Color(0.62, 0.66, 0.72)
 		else:
 			var cooldown := fighter.combat.cooldown_remaining(move.move_id)
@@ -209,7 +217,7 @@ func _refresh_skill_slots(fighter: FighterBase) -> void:
 			else:
 				border = Color(0.26, 0.78, 0.48, 0.95)
 				label.modulate = Color(0.94, 0.98, 0.95)
-			label.text = "[%d] %s\nMana %d  ·  %s" % [i + 1, move.display_name, int(roundf(move.stamina_cost)), status]
+			label.text = "[%d] %s\nMana %d  ·  %s" % [i + 7, move.display_name, int(roundf(move.stamina_cost)), status]
 		var box := StyleBoxFlat.new()
 		box.bg_color = bg
 		box.border_color = border

@@ -11,15 +11,25 @@ extends Node2D
 
 signal bout_finished(winner: FighterBase)
 
+const ROUNDS_TO_WIN := 2
+const ROUND_BREAK := 1.35
+const ROUND_INTRO := 0.85
+
 const ARENA_SIZE := Vector2(1152.0, 648.0)
 const ARENA_BOUNDS := Vector2(80.0, 1072.0)
 const CAMERA_ZOOM_CLOSE := 1.24
 const CAMERA_ZOOM_WIDE := 1.12
 
 var log_combat: bool = true
+var best_of_three: bool = false
+var round_number: int = 1
+var player_rounds: int = 0
+var opponent_rounds: int = 0
 
 const CombatSFXScript := preload("res://scripts/audio/CombatSFX.gd")
 var _fight_over: bool = false
+var _round_break_remaining: float = 0.0
+var _round_intro_remaining: float = 0.0
 var _camera: Camera2D
 var _sfx: Node
 var clinch := FighterClinch.new()
@@ -69,7 +79,8 @@ func configure_match(
 	rival_data: FighterCharacterData,
 	loadout: Array[FighterMoveData],
 	rival_scale: float = 1.55,
-	player_scale: float = 2.35
+	player_scale: float = 2.35,
+	rival_loadout: Array[FighterMoveData] = []
 ) -> void:
 	var player := $Fighter as FighterBase
 	var rival := $Opponent as FighterBase
@@ -84,11 +95,14 @@ func configure_match(
 	player.visual_scale = player_scale
 	rival.character_data = rival_data
 	rival.technique_loadout.clear()
-	if rival_data.technique != null:
-		rival.technique_loadout.append(rival_data.technique)
-	rival.technique_loadout.append_array(rival_data.rival_techniques)
+	if not rival_loadout.is_empty():
+		rival.technique_loadout.append_array(rival_loadout)
+	else:
+		if rival_data.technique != null:
+			rival.technique_loadout.append(rival_data.technique)
+		rival.technique_loadout.append_array(rival_data.rival_techniques)
+		_complete_repertoire(rival)
 	_complete_repertoire(player)
-	_complete_repertoire(rival)
 	rival.visual_scale = rival_scale
 	player.combat_bounds = ARENA_BOUNDS
 	rival.combat_bounds = ARENA_BOUNDS
@@ -117,6 +131,34 @@ func _ready() -> void:
 	hud.setup(fighter.resources, opponent.resources)
 	hud.set_fighters(fighter.character_data.display_name, opponent.character_data.display_name)
 	hud.set_clinch_fighter(fighter)
+	if best_of_three:
+		hud.set_round_score(round_number, player_rounds, opponent_rounds)
+
+func _physics_process(delta: float) -> void:
+	if _round_break_remaining > 0.0:
+		_round_break_remaining -= delta
+		if _round_break_remaining <= 0.0:
+			_start_next_round()
+	elif _round_intro_remaining > 0.0:
+		_round_intro_remaining -= delta
+		if _round_intro_remaining <= 0.0:
+			hud.result_label.hide()
+			fighter.input_enabled = true
+			opponent.input_enabled = true
+
+func _start_next_round() -> void:
+	_round_intro_remaining = ROUND_INTRO
+	round_number += 1
+	clinch.reset_for_round()
+	fighter.reset_for_round()
+	opponent.reset_for_round()
+	_update_camera(1.0)
+	_camera.reset_smoothing()
+	hud.set_round_score(round_number, player_rounds, opponent_rounds)
+	hud.show_result("ROUND %d" % round_number)
+
+func _round_locked() -> bool:
+	return _fight_over or _round_break_remaining > 0.0 or _round_intro_remaining > 0.0
 
 func _setup_camera() -> void:
 	_camera = Camera2D.new()
@@ -152,7 +194,7 @@ func _on_attack_connected(
 	defender: FighterBase,
 	move: FighterMoveData
 ) -> void:
-	if _fight_over:
+	if _round_locked():
 		return
 	var result := impact_resolver.resolve_impact(attacker, defender, move)
 	if _sfx != null:
@@ -169,12 +211,24 @@ func _on_attack_connected(
 	)
 
 func _on_fighter_defeated(loser: FighterBase) -> void:
-	if _fight_over:
+	if _round_locked():
 		return
-	_fight_over = true
 	if _sfx != null:
 		_sfx.play_ko(loser)
 	var winner := opponent if loser == fighter else fighter
+	if best_of_three:
+		fighter.input_enabled = false
+		opponent.input_enabled = false
+		if winner == fighter:
+			player_rounds += 1
+		else:
+			opponent_rounds += 1
+		hud.set_round_score(round_number, player_rounds, opponent_rounds)
+		if maxi(player_rounds, opponent_rounds) < ROUNDS_TO_WIN:
+			_round_break_remaining = ROUND_BREAK
+			hud.show_result("%s VENCEU O ROUND %d" % [winner.character_data.display_name.to_upper(), round_number])
+			return
+	_fight_over = true
 	hud.show_result("%s VENCEU" % winner.character_data.display_name.to_upper())
 	if log_combat:
 		print("[COMBAT] ===== %s WINS =====" % winner.character_data.display_name.to_upper())

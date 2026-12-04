@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/data/FighterCharacterData.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/presentation/Tazume.tscn" id="presentation"]
 [ext_resource type="Script" path="res://scripts/data/RivalAIProfile.gd" id="2"]
-[ext_resource type="Resource" path="res://data/moves/opponent_basic_attack.tres" id="3_light"]
+[ext_resource type="Resource" path="res://data/moves/opponent_quick_jab.tres" id="3_light"]
 [ext_resource type="Resource" path="res://data/moves/teep_de_contencao.tres" id="4_heavy"]
 [ext_resource type="Resource" path="res://data/moves/chute_de_interceptacao.tres" id="5_technique"]
 [ext_resource type="Resource" path="res://data/moves/compasso_do_cais.tres" id="signature"]
@@ -16,8 +16,6 @@
 [ext_resource type="Resource" path="res://data/moves/crouch_punch.tres" id="crouch_light_attack"]
 [ext_resource type="Resource" path="res://data/moves/air_punch.tres" id="air_light_attack"]
 [ext_resource type="Resource" path="res://data/moves/air_kick.tres" id="air_heavy_attack"]
-
-[ext_resource type="Resource" path="res://data/moves/chute_alto.tres" id="chute_alto"]
 
 [sub_resource type="Resource" id="RivalProfile"]
 script = ExtResource("2")
@@ -37,7 +35,7 @@ script = ExtResource("1")
 signature_move = ExtResource("signature")
 character_id = &"tazume"
 presentation_scene = ExtResource("presentation")
-rival_techniques = Array[ExtResource("move")]([ExtResource("circular_ao_corpo"), ExtResource("chute_alto")])
+rival_techniques = Array[ExtResource("move")]([ExtResource("circular_ao_corpo")])
 display_name = "Tazume"
 base_color = Color(0.28, 0.66, 0.68, 1)
 body_size = Vector2(64, 180)
@@ -46,12 +44,13 @@ weight_factor = 0.85
 power_multiplier = 0.98
 clinch_power = 0.85
 ai_profile = SubResource("RivalProfile")
+ai_clinch_presses_per_second = 4.0
 movement_speed = 192.0
 jump_velocity = 890.0
 gravity = 2220.0
 max_health = 96.0
-max_stamina = 110.0
-stamina_recovery_rate = 25.0
+max_stamina = 135.0
+stamina_recovery_rate = 27.0
 stamina_recovery_delay = 0.36
 block_stamina_cost = 6.5
 light_attack = ExtResource("3_light")

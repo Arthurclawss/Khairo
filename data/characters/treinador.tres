@@ -44,6 +44,7 @@ power_multiplier = 1.08
 clinch_power = 1.15
 presentation_scene = ExtResource("5")
 ai_profile = SubResource("TrainerProfile")
+ai_clinch_presses_per_second = 7.0
 movement_speed = 132.0
 max_health = 112.0
 max_stamina = 145.0

@@ -1,5 +1,6 @@
 extends FighterPresentation
 
+const WalkSkin := preload("res://scripts/presentation/FighterWalkSkin.gd")
 const StrikeAnimation := preload("res://scripts/presentation/RivalStrikeAnimation.gd")
 @export var strikes: StrikeAnimation
 
@@ -20,7 +21,8 @@ enum Pose { GUARD, ADVANCE, RETREAT, BLOCK, PUNCH, SIGNATURE, HIT, DOWN }
 var _time := 0.0
 var _ko_time := 0.0
 var _crouch_blend := 0.0
-var _walk_skin := preload("res://scripts/presentation/FighterWalkSkin.gd").new()
+@onready var _walk_skin := WalkSkin.new()
+var _blocking_walk_skin: WalkSkin
 var _ratio := 1.0
 
 func _ready() -> void:
@@ -36,9 +38,29 @@ func _ready() -> void:
 	walk_cycle_local = _walk_skin.guard_leg_length() * walk_stride_per_leg
 	_draw_pose(Pose.GUARD, 0.0, 0.0, 1.0)
 
+func configure(data: FighterCharacterData) -> void:
+	super.configure(data)
+	if data.ai_profile == null or data.ai_profile.style != RivalAIProfile.Style.CLINCH:
+		return
+	_blocking_walk_skin = WalkSkin.new()
+	_blocking_walk_skin.name = "BlockingWalk"
+	add_child(_blocking_walk_skin)
+	_blocking_walk_skin.bind(sheet, regions[Pose.BLOCK], anchors[Pose.BLOCK], _ratio, walk_joint_x)
+
+func guard_height() -> float:
+	return standing_height
+
+func strike_contact(move: FighterMoveData, strike: int, progress: float) -> Vector2:
+	var contact := super.strike_contact(move, strike, progress)
+	if contact.is_finite() or strikes == null:
+		return contact
+	return strikes.contact_point(move, strike, standing_height, progress)
+
 func present(delta: float, state: FighterFSM.State, velocity: Vector2, progress: float, move: FighterMoveData) -> void:
 	_time += delta
-	var moving_guard := state == FighterFSM.State.BLOCKING and character_data != null and character_data.ai_profile != null and character_data.ai_profile.style == RivalAIProfile.Style.CLINCH and absf(velocity.x) > 12.0
+	if _blocking_walk_skin != null:
+		_blocking_walk_skin.hide()
+	var moving_guard := state == FighterFSM.State.BLOCKING and _blocking_walk_skin != null and absf(velocity.x) > 12.0
 	var step_state := FighterFSM.State.NEUTRAL if moving_guard else state
 	update_step(delta, step_state, velocity.x)
 	if _present_custom(state, progress, move):
@@ -55,10 +77,18 @@ func present(delta: float, state: FighterFSM.State, velocity: Vector2, progress:
 	if crouching and posture_attacks != null and posture_attacks.present_crouch(sprite, state == FighterFSM.State.CROUCH_BLOCKING, standing_height):
 		_walk_skin.hide()
 		return
-	if airborne and posture_attacks != null and posture_attacks.present_jump(sprite, velocity.y, air_tuck, air_lean, standing_height):
+	if airborne and posture_attacks != null and posture_attacks.present_jump(
+		sprite, velocity.y, air_lean, standing_height, _walk_skin.guard_waist_x()
+	):
 		_walk_skin.hide()
 		return
-	_walk_skin.visible = walking or crouching or jump_prep or airborne
+	if moving_guard and walking:
+		sprite.hide()
+		_walk_skin.hide()
+		_blocking_walk_skin.draw_step(self, walk_knee_flex, walk_inward_stance)
+		_blocking_walk_skin.show()
+		return
+	_walk_skin.visible = (walking and not moving_guard) or crouching or jump_prep or airborne
 	sprite.visible = not _walk_skin.visible
 	if _walk_skin.visible:
 		if walking:

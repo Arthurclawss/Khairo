@@ -8,7 +8,7 @@ const HOLD_LIMIT := 2.5
 const KNEE_STARTUP := 0.25
 const LOCKOUT := 1.0
 const MAX_CLINCH_DISTANCE := 112.0
-const ENTRY_REACH_BONUS := 12.0
+const ENTRY_REACH_BONUS := 16.0
 const HEIGHT_REACH_SCALE := 145.0
 const ENTRY_LANE_TOLERANCE := 16.0
 
@@ -45,6 +45,7 @@ func can_grab(a: FighterBase, b: FighterBase) -> bool:
 	return gap > 0.0 and gap <= grab_reach(a) and b.fsm.current_state in [
 		FighterFSM.State.NEUTRAL, FighterFSM.State.CROUCHING,
 		FighterFSM.State.BLOCKING, FighterFSM.State.CROUCH_BLOCKING,
+		FighterFSM.State.ATTACK_RECOVERY,
 	]
 
 func grab(a: FighterBase, b: FighterBase) -> void:
@@ -73,6 +74,13 @@ func register_press(fighter: FighterBase) -> void:
 		holder_presses += 1
 	elif fighter == captive:
 		captive_presses += 1
+
+func ai_press_due(fighter: FighterBase, delta: float) -> bool:
+	if _knee != null or (fighter != holder and fighter != captive):
+		return false
+	var rate := fighter.character_data.ai_clinch_presses_per_second
+	var scheduled := floori(minf(HOLD_LIMIT, elapsed + delta) * rate + 0.00001)
+	return presses_for(fighter) < scheduled
 
 func presses_for(fighter: FighterBase) -> int:
 	if fighter == holder:
@@ -165,6 +173,10 @@ func release_pair(reason: StringName = &"interrupted") -> void:
 				fighter.start_clinch_exit()
 	if is_instance_valid(previous_holder):
 		ended.emit(reason, previous_holder, winner)
+
+func reset_for_round() -> void:
+	release_pair()
+	_lockout = 0.0
 
 func _place_pair(clearance: float) -> void:
 	var gap := (holder.character_data.body_size.x + captive.character_data.body_size.x) * 0.5 + clearance

@@ -13,12 +13,15 @@ script = ExtResource("PostureScript")
 sheet = ExtResource("PostureAtlas")
 regions = Array[Rect2i]([Rect2i(66, 95, 257, 325), Rect2i(458, 92, 321, 328), Rect2i(901, 70, 266, 349), Rect2i(85, 448, 203, 373), Rect2i(453, 449, 348, 364), Rect2i(911, 447, 202, 370), Rect2i(82, 847, 221, 342), Rect2i(476, 846, 326, 358), Rect2i(929, 843, 218, 388)])
 anchors = PackedVector2Array(128, 323, 134, 326, 132, 347, 237, 374, 232, 374, 220, 374, 214, 389, 210, 389, 204, 389)
+contact_landmarks = PackedVector2Array(312, 86, 340, 153, 316, 80)
+air_waists = PackedVector2Array(91, 185, 108, 185)
 
 [sub_resource type="Resource" id="Strikes"]
 script = ExtResource("StrikeScript")
 sheet = ExtResource("StrikeAtlas")
 regions = Array[Rect2i]([Rect2i(30, 11, 201, 296), Rect2i(335, 12, 263, 296), Rect2i(650, 17, 276, 293), Rect2i(988, 19, 212, 293), Rect2i(54, 323, 140, 300), Rect2i(339, 327, 255, 296), Rect2i(656, 323, 269, 295), Rect2i(973, 332, 258, 291), Rect2i(44, 638, 203, 297), Rect2i(348, 641, 218, 295), Rect2i(656, 640, 226, 295), Rect2i(991, 640, 202, 297), Rect2i(23, 960, 255, 292), Rect2i(367, 948, 161, 303), Rect2i(680, 950, 177, 303), Rect2i(1005, 948, 153, 306)])
 anchors = PackedVector2Array(100, 294, 112, 294, 110, 291, 106, 291, 58, 298, 57, 294, 63, 293, 139, 289, 106, 295, 108, 293, 112, 293, 100, 295, 108, 290, 63, 301, 62, 301, 59, 304)
+contact_landmarks = { 1: Vector2(257, 62), 2: Vector2(269, 63), 5: Vector2(248, 125), 6: Vector2(263, 105), 7: Vector2(251, 261) }
 chamber_time = 0.64
 extension = 4.0
 

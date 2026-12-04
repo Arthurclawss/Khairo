@@ -189,6 +189,93 @@ text = "Estrutura base: mesmo lutador, controladores diferentes"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="RoundScore" type="Label" parent="UI"]
+visible = false
+offset_left = 410.0
+offset_top = 61.0
+offset_right = 742.0
+offset_bottom = 99.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.04, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 23
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ClinchPanel" type="PanelContainer" parent="UI"]
+visible = false
+offset_left = 310.0
+offset_top = 137.0
+offset_right = 842.0
+offset_bottom = 226.0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="UI/ClinchPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Content" type="VBoxContainer" parent="UI/ClinchPanel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="ClinchPrompt" type="Label" parent="UI/ClinchPanel/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="Scores" type="HBoxContainer" parent="UI/ClinchPanel/Margin/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="Player" type="VBoxContainer" parent="UI/ClinchPanel/Margin/Content/Scores"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="ClinchPlayerScore" type="Label" parent="UI/ClinchPanel/Margin/Content/Scores/Player"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.93, 0.76, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+
+[node name="ClinchPlayerBar" type="ProgressBar" parent="UI/ClinchPanel/Margin/Content/Scores/Player"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+mouse_filter = 2
+show_percentage = false
+
+[node name="Rival" type="VBoxContainer" parent="UI/ClinchPanel/Margin/Content/Scores"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="ClinchRivalScore" type="Label" parent="UI/ClinchPanel/Margin/Content/Scores/Rival"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.68, 0.64, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+
+[node name="ClinchRivalBar" type="ProgressBar" parent="UI/ClinchPanel/Margin/Content/Scores/Rival"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+mouse_filter = 2
+show_percentage = false
+
 [node name="CommandsButton" type="Button" parent="UI"]
 offset_left = 496.0
 offset_top = 18.0
@@ -274,17 +361,17 @@ horizontal_alignment = 1
 [node name="Body" type="Label" parent="UI/CommandsPanel/Margin/Layout"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "Movimentação:  ← / → ou A / D   ·   Pular: ↑ / W   ·   Agachar: ↓ / S
-Defesa:  X (em pé ou agachado)   ·   Clinch: H (pressione rápido para dominar)
+text = "Movimentação:  A / D (andar)  ·  W (pular)  ·  S (agachar)
+Defesa:  O   ·   Clinch:  I (pressione rápido para dominar)
 
 Golpes Básicos:
-  Z  ·  Jab (rápido, baixo custo)
-  V  ·  Direto (médio alcance)
-  B  ·  Cruzado (forte, curto alcance)
-  C  ·  Chute / Chute Aéreo
+  J  ·  Jab (rápido, baixo custo)
+  K  ·  Direto (médio alcance)
+  L  ·  Cruzado (forte, curto alcance)
+  U  ·  Chute / Chute Aéreo
 
 Habilidades:
-  1 · 2 · 3  ·  Dispara as técnicas equipadas do lutador"
+  7 · 8 · 9  ·  Dispara as técnicas equipadas"
 autowrap_mode = 2
 
 [node name="CloseCommandsButton" type="Button" parent="UI/CommandsPanel/Margin/Layout"]
@@ -296,9 +383,9 @@ text = "Voltar à Luta [Esc]"
 
 [node name="ResultLabel" type="Label" parent="UI" unique_id=1012767860]
 visible = false
-offset_left = 326.0
+offset_left = 176.0
 offset_top = 190.0
-offset_right = 826.0
+offset_right = 976.0
 offset_bottom = 250.0
 theme_override_font_sizes/font_size = 28
 text = "VITÓRIA"
@@ -316,7 +403,7 @@ offset_right = -24.0
 offset_bottom = -24.0
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 20
-text = "CHUTE\nC"
+text = "CHUTE\nU"
 
 [node name="JabButton" type="Button" parent="UI"]
 anchor_left = 1.0
@@ -330,7 +417,7 @@ offset_bottom = -24.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 20
-text = "JAB\nZ"
+text = "JAB\nJ"
 
 [node name="StraightButton" type="Button" parent="UI"]
 anchor_left = 1.0
@@ -344,7 +431,7 @@ offset_bottom = -24.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 20
-text = "DIRETO\nV"
+text = "DIRETO\nK"
 
 [node name="HookButton" type="Button" parent="UI"]
 anchor_left = 1.0
@@ -358,4 +445,4 @@ offset_bottom = -24.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 20
-text = "CRUZADO\nB"
+text = "CRUZADO\nL"

@@ -175,7 +175,7 @@ func _test_pause_and_spar() -> void:
 	_check(_campaign.arena == prologue, "Retoma a mesma luta interrompida")
 	_check(prologue.opponent.position.is_equal_approx(position), "A luta pausada preserva a posição do rival")
 	_check(is_equal_approx(prologue.fighter.resources.current_health, health), "A luta pausada preserva a vida")
-	prologue.fighter.resources.take_raw_damage(1000.0)
+	await _finish_two_rounds(prologue.fighter)
 	_press_button("%Continue")
 	var next_encounter := _campaign.progress.next_encounter()
 	var level := _campaign.progress.level()
@@ -186,17 +186,35 @@ func _test_pause_and_spar() -> void:
 	_check(_campaign.arena.opponent.character_data.character_id == &"treinador", "Carrega o Treinador no combate livre")
 	_check(_campaign.arena.opponent.presentation != null, "Carrega a arte do Treinador")
 	_check(not _campaign.arena.fighter.resources.practice_mode, "Mano a mano pode terminar em nocaute")
-	_campaign.arena.opponent.resources.take_raw_damage(1000.0)
-	_check(_campaign.get_node("%Result").visible, "Vitória no mano a mano mostra resultado")
+	var sparring := _campaign.arena
+	sparring.opponent.resources.take_raw_damage(1000.0)
+	_check(sparring.player_rounds == 1 and not _campaign.get_node("%Result").visible
+		and not _campaign.progress.trainer_defeated, "Primeiro round do mano a mano não libera recompensa")
+	await _wait_for_second_round(sparring)
+	sparring.opponent.resources.take_raw_damage(1000.0)
+	_check(_campaign.get_node("%Result").visible and sparring.player_rounds == 2, "Vitória por 2 × 0 no mano a mano mostra resultado")
 	_check(_campaign.progress.level() == level and _campaign.progress.next_encounter() == next_encounter, "Treino não altera a campanha")
 	_press_button("%Continue")
 	_press_button("%CloseAcademy")
+
+func _finish_two_rounds(loser: FighterBase) -> void:
+	loser.resources.take_raw_damage(1000.0)
+	await _wait_for_second_round(loser.get_parent() as CombatArena)
+	loser.resources.take_raw_damage(1000.0)
+
+func _wait_for_second_round(fight: CombatArena) -> void:
+	for _tick in 180:
+		if fight.round_number == 2 and fight.fighter.input_enabled:
+			return
+		await physics_frame
+	_check(false, "Segundo round deveria liberar os controles")
 
 func _test_fundamentals() -> void:
 	_press_button("%Practice")
 	_press_button("%StartLesson")
 	var lesson := _campaign.arena
 	_check(lesson.fighter.resources.practice_mode and lesson.opponent.resources.practice_mode, "Aula impede nocaute")
+	_check(not lesson.best_of_three and not lesson.hud.get_node("RoundScore").visible, "Aula mantém exercícios sem placar de rounds")
 	var impacts := {}
 	var sprite := lesson.opponent.presentation.get_node("Sprite") as Sprite2D
 	lesson.impact_resolver.hit_connected.connect(func(attacker: FighterBase, defender: FighterBase, result: StringName) -> void:
@@ -241,7 +259,7 @@ func _test_fundamentals() -> void:
 
 func _test_technique() -> void:
 	_press_button("%Start")
-	_campaign.arena.opponent.resources.take_raw_damage(1000.0)
+	await _finish_two_rounds(_campaign.arena.opponent)
 	_press_button("%Continue")
 	_check(_campaign.progress.reward_techniques().size() == 5, "Vencer Varkai libera suas aulas")
 	_check(not _campaign.progress.equip(1, "cruzado_curto"), "A técnica exige a aula")

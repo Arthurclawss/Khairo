@@ -135,9 +135,107 @@ func _run() -> void:
 			fight.free()
 			await physics_frame
 
+	await _test_ai_press_rates(arena_scene, khairo_data)
+	await _test_hud_and_player_presses(arena_scene, khairo_data, tazume_data)
+
 	if _failures > 0:
 		push_error("[CLINCH_TEST] FAIL: %d of %d checks" % [_failures, _checks])
 		quit(1)
 		return
 	print("[CLINCH_TEST] PASS: %d checks" % _checks)
 	quit(0)
+
+
+func _test_ai_press_rates(arena_scene: PackedScene, player_data: FighterCharacterData) -> void:
+	var rates := {"tazume": 4.0, "khairo": 5.0, "varkai": 5.5, "zairen": 6.0,
+		"nazuri": 6.5, "treinador": 7.0, "odrak": 8.0}
+	for id: String in rates:
+		var rival_data := load("res://data/characters/%s.tres" % id) as FighterCharacterData
+		var fight := arena_scene.instantiate() as CombatArena
+		fight.configure_match(player_data, rival_data, [])
+		fight.log_combat = false
+		root.add_child(fight)
+		var player := fight.fighter
+		var rival := fight.opponent
+		player.input_enabled = false
+		(rival.controller as AIFighterController)._decision_time = 99.0
+		var counts: Array[int] = []
+		fight.impact_resolver.hit_connected.connect(func(winner: FighterBase, _loser: FighterBase, outcome: StringName) -> void:
+			if outcome == &"hit" and winner == rival and fight.clinch.knee_attacker == rival:
+				counts.append(fight.clinch.presses_for(rival))
+		)
+		player.position.x = 400.0
+		rival.position.x = 478.0
+		fight.clinch.grab(player, rival)
+		await _step_frames(fight, 61)
+		var rate: float = rates[id]
+		_check(fight.clinch.presses_for(rival) == floori(rate),
+			"%s: first second follows the configured cadence" % rival_data.display_name)
+		await _step_frames(fight, 110)
+		_check(counts == [floori(rate * FighterClinch.HOLD_LIMIT)] and fight.clinch.holder == null,
+			"%s: full contest gives one knee at %.1f presses per second" % [rival_data.display_name, rate])
+		fight.free()
+		await process_frame
+
+func _test_hud_and_player_presses(
+	arena_scene: PackedScene, player_data: FighterCharacterData, rival_data: FighterCharacterData
+) -> void:
+	var fight := arena_scene.instantiate() as CombatArena
+	fight.configure_match(player_data, rival_data, [])
+	fight.log_combat = false
+	root.add_child(fight)
+	var player := fight.fighter
+	var rival := fight.opponent
+	var hud := fight.hud
+	var player_bar := hud.get_node("%ClinchPlayerBar") as ProgressBar
+	var rival_bar := hud.get_node("%ClinchRivalBar") as ProgressBar
+	_check(not hud.clinch_panel.visible, "Contest bars are hidden outside a clinch")
+	player.position.x = 400.0
+	rival.position.x = 478.0
+	fight.clinch.grab(rival, player)
+	_send_h_key(true)
+	await _step_frames(fight, 5)
+	_send_h_key(true, true)
+	await _step_frames(fight, 5)
+	_check(fight.clinch.presses_for(player) == 1, "Holding H and keyboard repeat count as one tap")
+	_send_h_key(false)
+	for _tap in 12:
+		_send_h_key(true)
+		await _step_frames(fight, 2)
+		_send_h_key(false)
+		await _step_frames(fight, 3)
+	await process_frame
+	await process_frame
+	_check(hud.clinch_panel.visible and player_bar.value == 13.0
+		and rival_bar.value > 0.0 and rival_bar.value == fight.clinch.presses_for(rival)
+		and player_bar.max_value == rival_bar.max_value,
+		"Both bars use the same scale and show actual taps even when the AI started the clinch")
+	var results: Array[FighterBase] = []
+	fight.clinch.ended.connect(func(reason: StringName, _starter: FighterBase, winner: FighterBase) -> void:
+		if reason == &"knee":
+			results.append(winner)
+	)
+	var health := rival.resources.current_health
+	await _step_frames(fight, 102)
+	_check(results == [player] and rival.resources.current_health < health and not hud.clinch_panel.visible,
+		"More H taps win as the captive, land one knee and close the contest HUD")
+
+	(rival.controller as AIFighterController).set_external_action(AIFighterController.Action.WAIT)
+	fight.clinch.reset_for_round()
+	fight.clinch.grab(player, rival)
+	await _step_frames(fight, 8)
+	_check(hud.clinch_panel.visible and player_bar.value == 0.0 and rival_bar.value == 0.0,
+		"A second contest starts with two empty bars")
+	await _step_frames(fight, 150)
+	_check(results == [player] and fight.clinch.holder == null and not hud.clinch_panel.visible,
+		"A tie separates the fighters without another knee")
+	fight.free()
+	await process_frame
+
+func _send_h_key(pressed: bool, echo: bool = false) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_I
+	event.pressed = pressed
+	event.echo = echo
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()

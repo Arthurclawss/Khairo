@@ -7,16 +7,15 @@ extends Resource
 @export var torso_pixels: PackedFloat32Array
 @export var torso_fraction := 0.34
 @export var air_torso_fraction := 0.0
+# Waist landmarks within the rising and falling frame rectangles, in pixels.
+@export var air_waists: PackedVector2Array
+## Fist or foot contact on column 1 of the crouch punch, air kick and air punch rows.
+@export var contact_landmarks: PackedVector2Array
 
 func present(sprite: Sprite2D, state: FighterFSM.State, progress: float, move: FighterMoveData, standing_height: float) -> bool:
-	if move == null:
+	var row := _attack_row(move)
+	if row < 0:
 		return false
-	var row: int
-	match move.animation_name:
-		&"attack_crouch_light": row = 0
-		&"attack_air_kick": row = 1
-		&"attack_air_light": row = 2
-		_: return false
 	var column: int
 	match state:
 		FighterFSM.State.ATTACK_STARTUP:
@@ -33,39 +32,18 @@ func present(sprite: Sprite2D, state: FighterFSM.State, progress: float, move: F
 	var t := clampf(progress, 0.0, 1.0)
 	var offset_pos := Vector2.ZERO
 	var tilt := 0.0
-	if row == 0:
-		match column:
-			0:
-				offset_pos = Vector2(-4.0 * t, 1.0 * t)
-			1:
-				var snap := sin(t * PI)
-				offset_pos = Vector2(9.0 * snap, -1.0 * snap)
-			2:
-				offset_pos = Vector2(lerpf(6.0, 0.0, t), 0.0)
+	if column == 1:
+		var pose := _contact_pose(row, t)
+		offset_pos = pose.origin
+		tilt = pose.get_rotation()
+	elif row == 0:
+		offset_pos = Vector2(-4.0 * t, t) if column == 0 else Vector2(lerpf(6.0, 0.0, t), 0.0)
 	elif row == 1:
-		match column:
-			0:
-				tilt = -0.08 * t
-				offset_pos = Vector2(-3.0 * t, -4.0 * t)
-			1:
-				var snap := sin(t * PI)
-				tilt = lerpf(-0.04, 0.05, t)
-				offset_pos = Vector2(9.0 * snap, -4.0 * snap)
-			2:
-				tilt = lerpf(0.05, 0.0, t)
-				offset_pos = Vector2(lerpf(5.0, 0.0, t), 0.0)
-	elif row == 2:
-		match column:
-			0:
-				tilt = -0.07 * t
-				offset_pos = Vector2(-3.0 * t, -3.0 * t)
-			1:
-				var snap := sin(t * PI)
-				tilt = 0.07 * snap
-				offset_pos = Vector2(8.0 * snap, -3.0 * snap)
-			2:
-				tilt = lerpf(0.04, 0.0, t)
-				offset_pos = Vector2(lerpf(4.0, 0.0, t), 0.0)
+		tilt = -0.08 * t if column == 0 else lerpf(0.05, 0.0, t)
+		offset_pos = Vector2(-3.0 * t, -4.0 * t) if column == 0 else Vector2(lerpf(5.0, 0.0, t), 0.0)
+	else:
+		tilt = -0.07 * t if column == 0 else lerpf(0.04, 0.0, t)
+		offset_pos = Vector2(-3.0 * t, -3.0 * t) if column == 0 else Vector2(lerpf(4.0, 0.0, t), 0.0)
 	sprite.texture = sheet
 	sprite.material = null
 	sprite.region_enabled = true
@@ -76,6 +54,29 @@ func present(sprite: Sprite2D, state: FighterFSM.State, progress: float, move: F
 	sprite.rotation = tilt
 	sprite.show()
 	return true
+
+func _contact_pose(row: int, progress: float) -> Transform2D:
+	var snap := sin(progress * PI)
+	match row:
+		0: return Transform2D(0.0, Vector2(9.0, -1.0) * snap)
+		1: return Transform2D(lerpf(-0.04, 0.05, progress), Vector2(9.0, -4.0) * snap)
+	return Transform2D(0.07 * snap, Vector2(8.0, -3.0) * snap)
+
+func contact_point(move: FighterMoveData, standing_height: float, progress: float) -> Vector2:
+	var row := _attack_row(move)
+	if row < 0 or contact_landmarks.size() != 3:
+		return Vector2.INF
+	var index := row * 3 + 1
+	var landmark := (contact_landmarks[row] - anchors[index]) * _frame_scale(index, standing_height)
+	return _contact_pose(row, progress) * landmark
+
+func _attack_row(move: FighterMoveData) -> int:
+	if move != null:
+		match move.animation_name:
+			&"attack_crouch_light": return 0
+			&"attack_air_kick": return 1
+			&"attack_air_light": return 2
+	return -1
 
 func present_crouch(sprite: Sprite2D, blocking: bool, standing_height: float) -> bool:
 	if sheet == null or regions.size() < 3 or anchors.size() < 3:
@@ -95,7 +96,9 @@ func present_crouch(sprite: Sprite2D, blocking: bool, standing_height: float) ->
 	sprite.show()
 	return true
 
-func present_jump(sprite: Sprite2D, velocity_y: float, _air_tuck: float, air_lean: float, standing_height: float) -> bool:
+func present_jump(
+	sprite: Sprite2D, velocity_y: float, air_lean: float, standing_height: float, guard_waist_x: float
+) -> bool:
 	if sheet == null or regions.size() < 9 or anchors.size() < 9:
 		return false
 	var index := 3 if velocity_y < 80.0 else 8
@@ -110,6 +113,11 @@ func present_jump(sprite: Sprite2D, velocity_y: float, _air_tuck: float, air_lea
 	sprite.scale = Vector2.ONE * ratio
 	sprite.position = Vector2.ZERO
 	sprite.rotation = vel_t * 0.08 * air_lean
+	if air_waists.size() == 2:
+		var waist := air_waists[0 if index == 3 else 1]
+		var pivot := (waist - anchors[index]) * ratio
+		# Pin the waist horizontally and rotate around it, rather than the frame's foot anchor.
+		sprite.position.x = guard_waist_x - pivot.rotated(sprite.rotation).x
 	sprite.flip_h = false
 	sprite.show()
 	return true

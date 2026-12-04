@@ -8,6 +8,7 @@ var movement_axis: float = 0.0
 var jump_pressed: bool = false
 var crouch_held: bool = false
 var guard_held: bool = false
+var guard_can_parry: bool = true
 var guard_advance: bool = false
 var light_pressed: bool = false
 var straight_pressed: bool = false
@@ -24,6 +25,7 @@ func clear() -> void:
 	jump_pressed = false
 	crouch_held = false
 	guard_held = false
+	guard_can_parry = true
 	guard_advance = false
 	light_pressed = false
 	straight_pressed = false

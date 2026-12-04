@@ -21,6 +21,8 @@ extends Resource
 
 @export_group("AI")
 @export var ai_profile: RivalAIProfile
+## Cadência da IA durante a disputa de clinch, ajustada à altura e à habilidade do lutador.
+@export_range(1.0, 12.0, 0.5) var ai_clinch_presses_per_second: float = 5.0
 
 @export_group("Movement")
 @export_range(0.0, 1000.0, 1.0) var movement_speed: float = 200.0

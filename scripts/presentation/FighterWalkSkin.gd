@@ -78,6 +78,9 @@ func guard_leg_length() -> float:
 	var lead := _hip_centers[1].distance_to(_foot_centers[1])
 	return (rear + lead) * 0.5
 
+func guard_waist_x() -> float:
+	return (_hip_centers[0].x + _hip_centers[1].x) * 0.5
+
 func draw_step(gait: FighterPresentation, knee_flex := 0.0, inward_stance := 0.0) -> void:
 	var units := global_transform.x.length()
 	var hips := gait.walk_hips / units

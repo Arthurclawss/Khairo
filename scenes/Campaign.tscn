@@ -802,13 +802,20 @@ max_value = 1.0
 step = 0.05
 value = 0.85
 
+[node name="PauseFullscreen" type="Button" parent="Interface/PauseMenu/Center/Panel/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_override_styles/normal = SubResource("ResultButtonNormal")
+text = "Tela Cheia: Ligada (F10)"
+
 [node name="PauseExit" type="Button" parent="Interface/PauseMenu/Center/Panel/Layout"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 theme_override_styles/normal = SubResource("ResultButtonNormal")
 theme_override_colors/font_color = Color(0.96, 0.56, 0.52, 1)
-text = "Voltar ao menu"
+text = "Voltar para o menu"
 
 [node name="CommandsOverlay" type="ColorRect" parent="Interface"]
 unique_name_in_owner = true
@@ -849,19 +856,20 @@ horizontal_alignment = 1
 [node name="Body" type="Label" parent="Interface/CommandsOverlay/Center/Panel/Layout"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "Movimentação:  ← / → ou A / D   ·   Pular: ↑ / W   ·   Agachar: ↓ / S
-Defesa:  X (em pé ou agachado)   ·   Clinch: H (pressione rápido para dominar)
+text = "Movimentação:  A / D (andar) · W (pular) · S (agachar)
+Defesa:  O (em pé ou agachado)   ·   Clinch:  I (pressione rápido)
 
 Golpes Básicos:
-  Z  ·  Jab (rápido, baixo custo)
-  V  ·  Direto (médio alcance)
-  B  ·  Cruzado (forte, curto alcance)
-  C  ·  Chute / Chute Aéreo
+  J  ·  Jab (rápido, baixo custo)
+  K  ·  Direto (médio alcance)
+  L  ·  Cruzado (forte, curto alcance)
+  U  ·  Chute / Chute Aéreo
 
 Habilidades Extras:
-  1 · 2 · 3  ·  Dispara as técnicas equipadas do lutador
+  7 · 8 · 9  ·  Dispara as técnicas equipadas do lutador
 
 Atalhos Gerais:
+  F10  ·  Alternar Tela Cheia / Janela
   F11  ·  Abrir/fechar esta tela de comandos a qualquer momento
   Esc  ·  Pausar / Visitar Academia / Pular Cutscene"
 autowrap_mode = 2

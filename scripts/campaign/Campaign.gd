@@ -105,6 +105,7 @@ func _ready() -> void:
 	%PauseResume.pressed.connect(_close_pause_menu)
 	%PauseRestart.pressed.connect(_pause_restart)
 	%PauseCommands.pressed.connect(_toggle_commands_overlay)
+	%PauseFullscreen.pressed.connect(_toggle_fullscreen)
 	%PauseExit.pressed.connect(_pause_exit)
 	(%PauseMusicSlider as HSlider).value_changed.connect(func(v: float) -> void:
 		_audio.set_music_volume(v)
@@ -126,6 +127,10 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
+		if key.keycode == KEY_F10 or ((key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER) and key.alt_pressed):
+			_toggle_fullscreen()
+			get_viewport().set_input_as_handled()
+			return
 		if key.keycode == KEY_F11 and arena == null:
 			_toggle_commands_overlay()
 			get_viewport().set_input_as_handled()
@@ -373,8 +378,9 @@ func _start_bout(index: int) -> void:
 		_audio.play_stage_ambience(encounter.encounter_id)
 	_enter_arena(encounter.title)
 
-func _enter_arena(title: String) -> void:
+func _enter_arena(title: String, best_of_three: bool = true) -> void:
 	_reset_engine_state()
+	arena.best_of_three = best_of_three
 	arena.bout_finished.connect(_on_bout_finished)
 	add_child(arena)
 	arena.hud.show_encounter(title, arena.fighter)
@@ -404,8 +410,25 @@ func _open_pause_menu() -> void:
 	(%PauseRestart as Button).visible = not _with_trainer
 	(%PauseMusicSlider as HSlider).value = AudioManagerScript.music_volume
 	(%PauseSfxSlider as HSlider).value = AudioManagerScript.sfx_volume
+	_refresh_fullscreen_button()
 	(%PauseMenu as Control).show()
 	(%PauseResume as Button).grab_focus()
+
+func _is_fullscreen() -> bool:
+	var mode := DisplayServer.window_get_mode()
+	return mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+func _toggle_fullscreen() -> void:
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(
+			DisplayServer.WINDOW_MODE_WINDOWED if _is_fullscreen() else DisplayServer.WINDOW_MODE_FULLSCREEN
+		)
+	_refresh_fullscreen_button()
+
+func _refresh_fullscreen_button() -> void:
+	var btn := get_node_or_null("%PauseFullscreen") as Button
+	if btn != null:
+		btn.text = "Tela Cheia: %s (F10)" % ("Ligada" if _is_fullscreen() else "Desligada")
 
 func _close_pause_menu() -> void:
 	(%PauseMenu as Control).hide()
@@ -419,18 +442,18 @@ func _pause_restart() -> void:
 func _pause_exit() -> void:
 	_close_pause_menu()
 	_clear_arena()
+	if _suspended_bout != null:
+		remove_child(_suspended_bout)
+		_suspended_bout.queue_free()
+		_suspended_bout = null
 	_reset_engine_state()
 	if _audio != null:
 		_audio.stop_ambience()
-	var was_trainer := _with_trainer
 	_with_trainer = false
 	_is_free_match = false
 	_active_index = -1
-	if was_trainer:
-		_show_academy()
-	else:
-		_show_preparation()
-		_start_button.grab_focus()
+	_show_preparation()
+	_start_button.grab_focus()
 
 func _visit_academy() -> void:
 	if _result.visible:
@@ -509,7 +532,7 @@ func _start_training(lesson: bool, technique: FighterMoveData) -> void:
 	if lesson:
 		(arena.get_node("Fighter") as FighterBase).position.x = 484.0
 		(arena.get_node("Opponent") as FighterBase).position.x = 652.0
-	_enter_arena("Aula de golpes" if lesson else "Mano a mano com o Treinador")
+	_enter_arena("Aula de golpes" if lesson else "Mano a mano com o Treinador", not lesson)
 	if lesson:
 		var drill := TrainerLesson.new()
 		drill.completed.connect(_on_lesson_completed)
@@ -576,8 +599,8 @@ func _refresh_free_match_cards() -> void:
 	var o_char := _opponent_picker.get_selected_metadata() as FighterCharacterData
 	_player_portrait.texture = _portrait_for_character(p_char)
 	_opponent_portrait.texture = _portrait_for_character(o_char)
-	_player_info.text = _summary_for_character(p_char, true)
-	_opponent_info.text = _summary_for_character(o_char, false)
+	_player_info.text = _summary_for_character(p_char)
+	_opponent_info.text = _summary_for_character(o_char)
 
 func _portrait_for_character(character: FighterCharacterData) -> Texture2D:
 	if character == null:
@@ -608,25 +631,33 @@ func _portrait_for_character(character: FighterCharacterData) -> Texture2D:
 			return atlas
 	return null
 
-func _summary_for_character(character: FighterCharacterData, is_player: bool) -> String:
+func _free_match_loadout(character: FighterCharacterData) -> Array[FighterMoveData]:
+	if character.character_id == &"khairo":
+		return progress.loadout_for_bout()
+	var moves: Array[FighterMoveData] = []
+	if character.technique != null:
+		moves.append(character.technique)
+	moves.append_array(character.rival_techniques)
+	var signature := character.signature_move
+	if signature != null and not moves.has(signature):
+		if moves.size() == 3:
+			# Reserve a slot for the special while keeping Zairen's teep and intercept.
+			moves.pop_front()
+			moves.push_front(signature)
+		else:
+			moves.append(signature)
+	return moves
+
+func _summary_for_character(character: FighterCharacterData) -> String:
 	if character == null:
 		return ""
 	var style := "Muay Thai" if character.character_id == &"khairo" else (character.ai_profile.style_name if character.ai_profile != null else "Lutador")
-	var hp := character.max_health
-	var stam := character.max_stamina
 	var moves := PackedStringArray()
-	if is_player and character.character_id == &"khairo":
-		for m in progress.loadout_for_bout():
-			if m != null:
-				moves.append(m.display_name)
-	else:
-		if character.technique != null:
-			moves.append(character.technique.display_name)
-		for m in character.rival_techniques:
-			if m != null:
-				moves.append(m.display_name)
+	for move in _free_match_loadout(character):
+		if move != null:
+			moves.append(move.display_name)
 	var tech_line := "Técnicas: " + (", ".join(moves) if not moves.is_empty() else "Golpes básicos")
-	return "%s  ·  Vida %d  ·  Mana %d\n%s" % [style, int(hp), int(stam), tech_line]
+	return "%s  ·  Vida %d  ·  Mana %d\n%s" % [style, int(character.max_health), int(character.max_stamina), tech_line]
 
 func _scale_for_character(character: FighterCharacterData) -> float:
 	if character == null:
@@ -651,12 +682,11 @@ func _start_free_match() -> void:
 	if stage_backdrop != null:
 		arena.set_backdrop(stage_backdrop)
 	var p_data := selected_player.duplicate() as FighterCharacterData
-	var p_loadout: Array[FighterMoveData] = []
-	if selected_player.character_id == &"khairo":
-		if data.basic_jab != null:
-			p_data.light_attack = data.basic_jab
-		p_loadout = progress.loadout_for_bout()
 	var r_data := selected_opponent.duplicate() as FighterCharacterData
+	if data.basic_jab != null:
+		for character in [p_data, r_data]:
+			if character.character_id == &"khairo":
+				character.light_attack = data.basic_jab
 	if r_data.ai_profile == null:
 		var ai := RivalAIProfile.new()
 		ai.style_name = "Muay Thai"
@@ -668,15 +698,6 @@ func _start_free_match() -> void:
 		ai.dodge_chance = 0.35
 		ai.difficulty_tier = 4
 		r_data.ai_profile = ai
-		if r_data.rival_techniques.is_empty():
-			for tech_path in [
-				"res://data/moves/direto_de_ruptura.tres",
-				"res://data/moves/teep_de_contencao.tres",
-				"res://data/moves/cruzado_curto.tres",
-			]:
-				var tech := load(tech_path) as FighterMoveData
-				if tech != null:
-					r_data.rival_techniques.append(tech)
 	else:
 		var balanced_ai := r_data.ai_profile.duplicate() as RivalAIProfile
 		balanced_ai.difficulty_tier = 4
@@ -685,7 +706,10 @@ func _start_free_match() -> void:
 		balanced_ai.dodge_chance = clampf(maxf(balanced_ai.dodge_chance, 0.28), 0.28, 0.45)
 		balanced_ai.sequence_limit = maxi(balanced_ai.sequence_limit, 2)
 		r_data.ai_profile = balanced_ai
-	arena.configure_match(p_data, r_data, p_loadout, _scale_for_character(r_data), _scale_for_character(p_data))
+	arena.configure_match(
+		p_data, r_data, _free_match_loadout(p_data),
+		_scale_for_character(r_data), _scale_for_character(p_data), _free_match_loadout(r_data)
+	)
 	if _audio != null:
 		var free_music := %FreeMusicPicker as OptionButton
 		var music_idx: int = int(free_music.get_selected_metadata()) if (free_music != null and free_music.selected >= 0) else -1
@@ -696,7 +720,8 @@ func _start_free_match() -> void:
 	_enter_arena("Luta livre · %s vs %s" % [p_data.display_name, r_data.display_name])
 
 func _on_lesson_completed(technique: FighterMoveData) -> void:
-	arena.hud.show_result("AULA CONCLUÍDA")
+	_winner_label.text = "AULA CONCLUÍDA"
+	_winner_label.show()
 	var message := "Fundamentos concluídos" if technique == null else "%s praticado" % technique.display_name
 	var unlocked_side_kick := progress.complete_first_training()
 	var learned := technique != null and progress.learn_technique(String(technique.move_id))
@@ -710,7 +735,9 @@ func _on_lesson_completed(technique: FighterMoveData) -> void:
 
 func _on_bout_finished(winner: FighterBase) -> void:
 	if _winner_label != null and winner != null and winner.character_data != null:
-		_winner_label.text = "%s VENCEU" % winner.character_data.display_name.to_upper()
+		_winner_label.text = "%s VENCEU · %d × %d" % [
+			winner.character_data.display_name.to_upper(), arena.player_rounds, arena.opponent_rounds,
+		]
 		_winner_label.show()
 	if _with_trainer:
 		var message := ""

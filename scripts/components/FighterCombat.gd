@@ -21,8 +21,10 @@ var current_move: FighterMoveData
 var current_phase: Phase = Phase.NONE
 var attack_id: int = 0
 var strike_index: int = 0
+var special_interval: float = 0.0
 var _phase_time: float = 0.0
 var _cooldowns: Dictionary[StringName, float] = {}
+var _special_interval_remaining: float = 0.0
 var _basic_chain_count: int = 0
 var _basic_chain_timer: float = 0.0
 
@@ -42,6 +44,7 @@ func can_start(move: FighterMoveData, resources: FighterResources) -> bool:
 		move != null and current_phase == Phase.NONE
 		and resources.current_stamina >= effective_stamina_cost(move)
 		and not _cooldowns.has(move.move_id)
+		and (_special_interval_remaining <= 0.0 or not _uses_special_interval(move))
 	)
 
 func try_start(move: FighterMoveData, resources: FighterResources) -> bool:
@@ -62,10 +65,15 @@ func pay_for_move(move: FighterMoveData, resources: FighterResources) -> bool:
 		return false
 	if move.cooldown_duration > 0.0:
 		_cooldowns[move.move_id] = move.cooldown_duration
+		if _uses_special_interval(move):
+			_special_interval_remaining = special_interval
 	elif move.action_kind == FighterMoveData.ActionKind.STRIKE:
 		_basic_chain_count = mini(_basic_chain_count + 1, 6)
 		_basic_chain_timer = BASIC_CHAIN_WINDOW
 	return true
+
+func _uses_special_interval(move: FighterMoveData) -> bool:
+	return move.cooldown_duration > 0.0 and move.action_kind == FighterMoveData.ActionKind.STRIKE
 
 func current_strike() -> FighterMoveData:
 	if current_move != null and strike_index == 1 and current_move.followup_strike != null:
@@ -76,6 +84,7 @@ func startup_time() -> float:
 	return current_move.followup_delay if strike_index == 1 else current_move.startup_duration
 
 func physics_step(delta: float) -> void:
+	_special_interval_remaining = maxf(0.0, _special_interval_remaining - delta)
 	for move_id: StringName in _cooldowns.keys():
 		var remaining := _cooldowns[move_id] - delta
 		if remaining <= 0.0:
@@ -115,6 +124,14 @@ func cancel() -> void:
 	current_phase = Phase.NONE
 	_phase_time = 0.0
 	move_finished.emit(cancelled_move)
+
+func reset_for_round() -> void:
+	cancel()
+	strike_index = 0
+	_cooldowns.clear()
+	_special_interval_remaining = 0.0
+	_basic_chain_count = 0
+	_basic_chain_timer = 0.0
 
 func is_attacking() -> bool:
 	return current_phase != Phase.NONE

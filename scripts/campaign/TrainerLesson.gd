@@ -25,25 +25,26 @@ func start(arena: CombatArena, technique: FighterMoveData) -> void:
 	arena.opponent.resources.practice_mode = true
 	arena.impact_resolver.hit_connected.connect(_check_impact)
 	if technique == FighterBase.CLINCH_ENTRY:
-		_steps.append({"id": "start_clinch", "prompt": "Aproxime-se, agarre com H e aperte H mais vezes que o treinador antes de acabar o tempo.", "hits": 1})
-		_steps.append({"id": "reverse_clinch", "prompt": "Espere o treinador agarrar você e vença no H para aplicar a joelhada.", "hits": 1})
+		_steps.append({"id": "start_clinch", "prompt": "Entrada e Domínio · Aproxime-se (D), agarre com I e aperte I mais rápido que o treinador", "hits": 1})
+		_steps.append({"id": "reverse_clinch", "prompt": "Reversão · Espere o treinador agarrar você e vença no I para contra-atacar", "hits": 1})
+		_steps.append({"id": "master_clinch", "prompt": "Maestria · Encaixe e vença 2 clinches seguidos com I", "hits": 2})
 		arena.clinch.ended.connect(_check_clinch)
 	elif technique != null and technique.action_kind == FighterMoveData.ActionKind.FOOTWORK:
 		var verb := "Recue" if technique.step_distance < 0.0 else "Avance"
-		_steps.append({"id": "step", "prompt": "%s com 1 em espaço livre" % verb, "hits": 2})
+		_steps.append({"id": "step", "prompt": "%s com 7 em espaço livre" % verb, "hits": 2})
 		arena.fighter.combat.move_started.connect(_track_step)
 		arena.fighter.combat.move_completed.connect(_check_step)
 	elif technique != null:
-		_steps.append({"id": String(technique.move_id), "prompt": "%s  ·  Aproxime-se e acerte com 1" % technique.display_name, "hits": 2})
+		_steps.append({"id": String(technique.move_id), "prompt": "%s  ·  Aproxime-se (D) e acerte com 7" % technique.display_name, "hits": 2})
 	else:
 		var player := arena.fighter.character_data
-		_add_move(player.light_attack, "Jab  ·  Chegue perto e pressione Z para usar a mão da frente")
-		_add_move(player.straight_attack, "Direto  ·  Pressione V para usar a mão de trás")
-		_add_move(player.hook_attack, "Cruzado  ·  Aproxime-se do treinador e pressione B")
-		_add_move(player.crouch_light_attack, "Soco agachado  ·  Segure ↓ e pressione Z")
-		_add_move(player.air_light_attack, "Soco aéreo  ·  Pressione ↑ e, assim que saltar, pressione Z")
-		_add_move(player.air_heavy_attack, "Chute aéreo  ·  Pressione ↑ e, assim que saltar, pressione C")
-		_steps.append({"id": DEFENSE, "prompt": "Defesa  ·  Segure X enquanto o treinador ataca", "hits": 1})
+		_add_move(player.light_attack, "Jab  ·  Aproxime-se (D) e pressione J para usar a mão da frente")
+		_add_move(player.straight_attack, "Direto  ·  Pressione K para usar a mão de trás")
+		_add_move(player.hook_attack, "Cruzado  ·  Encoste no treinador e pressione L")
+		_add_move(player.crouch_light_attack, "Soco agachado  ·  Segure S e pressione J")
+		_add_move(player.air_light_attack, "Soco aéreo  ·  Pressione W e, no ar, pressione J")
+		_add_move(player.air_heavy_attack, "Chute aéreo  ·  Pressione W e, no ar, pressione U")
+		_steps.append({"id": DEFENSE, "prompt": "Defesa  ·  Segure O enquanto o treinador ataca", "hits": 1})
 	_show_prompt()
 
 func _add_move(move: FighterMoveData, prompt: String) -> void:
@@ -100,8 +101,12 @@ func _check_impact(attacker: FighterBase, defender: FighterBase, result: StringN
 func _check_clinch(reason: StringName, starter: FighterBase, winner: FighterBase) -> void:
 	if _step >= _steps.size() or reason != &"knee" or winner != _arena.fighter:
 		return
+	var current_id: String = _steps[_step]["id"]
+	if current_id == "master_clinch":
+		_record_success()
+		return
 	var exercise := "start_clinch" if starter == _arena.fighter else "reverse_clinch"
-	if _steps[_step]["id"] == exercise:
+	if current_id == exercise:
 		_record_success()
 
 func _track_step(move: FighterMoveData) -> void:
@@ -133,5 +138,8 @@ func _show_prompt() -> void:
 	var drill := _steps[_step]
 	if _technique == null:
 		_arena.hud.show_lesson("%d/%d  ·  %s" % [_step + 1, _steps.size(), drill["prompt"]])
+	elif _technique == FighterBase.CLINCH_ENTRY:
+		var suffix := " (%d/%d)" % [_hits, drill["hits"]] if int(drill["hits"]) > 1 else ""
+		_arena.hud.show_lesson("%d/%d  ·  %s%s" % [_step + 1, _steps.size(), drill["prompt"], suffix])
 	else:
 		_arena.hud.show_lesson("%s (%d/%d)" % [drill["prompt"], _hits, drill["hits"]])

@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/data/FighterCharacterData.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/presentation/Nazuri.tscn" id="presentation"]
 [ext_resource type="Script" path="res://scripts/data/RivalAIProfile.gd" id="2"]
-[ext_resource type="Resource" path="res://data/moves/opponent_basic_attack.tres" id="3_light"]
+[ext_resource type="Resource" path="res://data/moves/opponent_quick_jab.tres" id="3_light"]
 [ext_resource type="Resource" path="res://data/moves/cotovelo_de_entrada.tres" id="4_heavy"]
 [ext_resource type="Resource" path="res://data/moves/corte_neon.tres" id="signature"]
 
@@ -16,8 +16,6 @@
 [ext_resource type="Resource" path="res://data/moves/crouch_punch.tres" id="crouch_light_attack"]
 [ext_resource type="Resource" path="res://data/moves/air_punch.tres" id="air_light_attack"]
 [ext_resource type="Resource" path="res://data/moves/air_kick.tres" id="air_heavy_attack"]
-
-[ext_resource type="Resource" path="res://data/moves/finta_de_jab.tres" id="finta_de_jab"]
 
 [sub_resource type="Resource" id="RivalProfile"]
 script = ExtResource("2")
@@ -38,7 +36,7 @@ script = ExtResource("1")
 signature_move = ExtResource("signature")
 character_id = &"nazuri"
 presentation_scene = ExtResource("presentation")
-rival_techniques = Array[ExtResource("move")]([ExtResource("cotovelada_horizontal"), ExtResource("cotovelada_ascendente"), ExtResource("finta_de_jab")])
+rival_techniques = Array[ExtResource("move")]([ExtResource("cotovelada_horizontal"), ExtResource("cotovelada_ascendente")])
 display_name = "Názuri"
 base_color = Color(0.68, 0.36, 0.62, 1)
 body_size = Vector2(64, 180)
@@ -47,6 +45,7 @@ weight_factor = 0.92
 power_multiplier = 1.02
 clinch_power = 1.18
 ai_profile = SubResource("RivalProfile")
+ai_clinch_presses_per_second = 6.5
 movement_speed = 166.0
 jump_velocity = 865.0
 gravity = 2260.0

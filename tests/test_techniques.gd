@@ -14,7 +14,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _punches()
+	await _quick_jabs()
 	await _side_kick_range()
+	await _painted_contact()
 	await _techniques()
 	await _mixed_signatures()
 	await _grappling()
@@ -25,11 +27,11 @@ func _run() -> void:
 	print("[TECHNIQUES] %d checks, %d failures" % [checks, failures])
 	quit(int(failures > 0))
 
-func scene(distance := 67.0) -> void:
+func scene(distance := 67.0, attacker: FighterCharacterData = DATA.player) -> void:
 	if arena != null:
 		arena.free()
 	arena = DATA.default_arena.instantiate()
-	arena.configure_match(DATA.player, DATA.trainer, [], 1.28)
+	arena.configure_match(attacker, DATA.trainer, [], 1.28, 2.35 if attacker == DATA.player else 1.55)
 	arena.get_node("Fighter").position.x = 480
 	arena.get_node("Opponent").position.x = 480 + distance
 	arena.log_combat = false
@@ -68,8 +70,8 @@ func _punches() -> void:
 	var tips := {&"attack": Vector2(425, 108), &"straight": Vector2(462, 112), &"hook": Vector2(265, 143)}
 	var buttons := {&"attack": "JabButton", &"straight": "StraightButton", &"hook": "HookButton"}
 	var key := InputEventKey.new()
-	key.physical_keycode = KEY_B
-	check(InputMap.event_is_action(key, &"hook"), "Physical B triggers the basic hook")
+	key.physical_keycode = KEY_L
+	check(InputMap.event_is_action(key, &"hook"), "Physical L triggers the basic hook")
 	for button: StringName in moves:
 		await scene(75 if button == &"hook" else 93)
 		var move: FighterMoveData = moves[button]
@@ -123,6 +125,31 @@ func _silhouette_row(cell: Image, from_bottom: bool) -> int:
 				return y
 	return -1
 
+func _quick_jabs() -> void:
+	var zairen := preload("res://data/characters/zairen.tres")
+	check(DATA.player.light_attack == preload("res://data/moves/jab_basico.tres")
+		and zairen.light_attack == preload("res://data/moves/opponent_basic_attack.tres"),
+		"Khairo and Zairen keep their original jabs")
+	for id in ["varkai", "tazume", "nazuri", "odrak", "treinador"]:
+		var attacker := load("res://data/characters/%s.tres" % id) as FighterCharacterData
+		await scene(85.0, attacker)
+		var attack_frames: Array[int] = []
+		player.combat.move_started.connect(func(_move: FighterMoveData) -> void:
+			attack_frames.append(Engine.get_physics_frames())
+		)
+		player.combat.phase_changed.connect(func(phase: FighterCombat.Phase, _move: FighterMoveData) -> void:
+			if phase == FighterCombat.Phase.ACTIVE:
+				attack_frames.append(Engine.get_physics_frames())
+		)
+		player.combat.move_completed.connect(func(_move: FighterMoveData) -> void:
+			attack_frames.append(Engine.get_physics_frames())
+		)
+		await press(&"attack")
+		await frames(25)
+		check(attack_frames.size() == 3 and attack_frames[1] - attack_frames[0] <= 6
+			and attack_frames[2] - attack_frames[0] <= 20 and hits == [&"hit"],
+			"%s's jab reaches contact quickly, deals one hit and returns to guard" % attacker.display_name)
+
 func _side_kick_range() -> void:
 	var kicks: Array[FighterMoveData] = [DATA.player.heavy_attack, move_named("chute_de_interceptacao")]
 	for move in kicks:
@@ -136,6 +163,48 @@ func _side_kick_range() -> void:
 				var landed := hits == [&"hit"] and rival.resources.current_health == rival.resources.max_health - move.damage
 				var missed := hits.is_empty() and rival.resources.current_health == rival.resources.max_health
 				check(landed if margin < 0 else missed, "%s facing %d, range %+.0f" % [move.display_name, direction, margin])
+
+func _painted_contact() -> void:
+	var varkai := preload("res://data/characters/varkai.tres")
+	for direction in [-1, 1]:
+		await scene(direction * 134.0, varkai)
+		var jab := player.character_data.light_attack
+		var old_reach := absf(jab.hitbox_offset.x) + (jab.hitbox_size.x + rival.character_data.body_size.x) * 0.5
+		check(old_reach < 134.0, "Rival jab fixture is outside the old hitbox")
+		await press(&"attack")
+		await frames(34)
+		check(hits == [&"hit"] and is_equal_approx(rival.resources.current_health,
+			rival.resources.max_health - jab.damage * varkai.power_multiplier),
+			"Rival's extended jab deals damage exactly once facing %d" % direction)
+
+		for id in ["air_punch", "air_kick"]:
+			await scene(direction * 122.0)
+			var move := move_named(id)
+			player.position.y -= 62.0
+			player._is_grounded = false
+			player.fsm.request_state(FighterFSM.State.AIRBORNE)
+			await press(&"attack" if id == "air_punch" else &"kick")
+			var rect_matches := true
+			var saw_active := false
+			for _tick in 30:
+				if player.combat.current_phase == FighterCombat.Phase.ACTIVE:
+					saw_active = true
+					var view := player.presentation as KhairoPresentation
+					var point: Vector2 = view.posture_attacks.contact_landmarks[2 if id == "air_punch" else 1]
+					var local_tip := player.hitbox_collider.to_local(view.technique.to_global(view.technique.offset + point))
+					rect_matches = rect_matches and player.hitbox_collider.shape.get_rect().has_point(local_tip)
+				await physics_frame
+			check(saw_active and rect_matches and hits == [&"hit"] and is_equal_approx(rival.resources.current_health,
+				rival.resources.max_health - move.damage), "%s connects with its painted limb facing %d" % [id, direction])
+
+	await scene(102.0)
+	# A narrow high strike grazes the opponent's visible head above the pushbox.
+	var high := DATA.player.light_attack.duplicate() as FighterMoveData
+	high.hitbox_offset = Vector2(87.0, -224.0)
+	high.hitbox_size = Vector2(48.0, 18.0)
+	player.combat.try_start(high, player.resources)
+	await frames(40)
+	check(hits == [&"hit"], "Visible head above the movement box takes damage")
 
 func _techniques() -> void:
 	for id in ["teep_de_contencao", "circular_ao_corpo", "joelhada_de_entrada", "joelhada_ao_tronco", "cotovelada_ascendente", "cotovelada_horizontal", "direto_de_interceptacao", "sequencia_de_pressao"]:
@@ -364,7 +433,17 @@ func _academy() -> void:
 		await press(&"clinch")
 		await frames(10)
 	await frames(125)
-	check(campaign.get_node("%Result").visible, "Guided clinch lesson completes when the captured player wins and strikes")
+	check((drill.hud.get_node("ObjectiveLabel") as Label).text.contains("Maestria"),
+		"Winning as the captive unlocks the mastery exercise")
+	for _bout in 2:
+		await frames(65)
+		await press(&"clinch")
+		await frames(22)
+		for _tap in 4:
+			await press(&"clinch")
+			await frames(10)
+		await frames(125)
+	check(campaign.get_node("%Result").visible, "Two more clinch wins complete the mastery exercise")
 	(campaign.get_node("%Continue") as Button).pressed.emit()
 	campaign.progress.resolve_encounter(0, true)
 	campaign._show_academy()

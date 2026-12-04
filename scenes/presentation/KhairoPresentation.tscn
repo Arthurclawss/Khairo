@@ -13,6 +13,7 @@ script = ExtResource("PostureScript")
 sheet = ExtResource("PostureAtlas")
 regions = Array[Rect2i]([Rect2i(90, 70, 259, 330), Rect2i(467, 72, 347, 328), Rect2i(890, 68, 265, 332), Rect2i(77, 433, 224, 378), Rect2i(436, 435, 364, 345), Rect2i(891, 434, 220, 382), Rect2i(78, 846, 255, 380), Rect2i(437, 845, 353, 387), Rect2i(857, 844, 289, 395)])
 anchors = PackedVector2Array(129, 328, 131, 326, 132, 330, 132, 378, 139, 345, 129, 382, 155, 380, 173, 387, 175, 395)
+contact_landmarks = PackedVector2Array(336, 85, 346, 159, 338, 86)
 torso_pixels = PackedFloat32Array(150, 150, 150, 185, 185, 185, 185, 185, 185)
 air_torso_fraction = 0.375
 

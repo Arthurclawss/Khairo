@@ -25,6 +25,7 @@ func _run() -> void:
 	_test_fsm_crouch_and_air_transitions()
 	_test_movement_jump_and_gravity()
 	await _test_khairo_crouch_and_air_presentation()
+	await _test_jump_alignment_for_roster()
 	await _test_fighter_jump_crouch_combat_integration()
 
 	if _failures == 0:
@@ -114,6 +115,61 @@ func _test_khairo_crouch_and_air_presentation() -> void:
 	_check(rig.sprite.visible and not skin.visible and not attack_sprite.visible, "Returning to neutral restores painted guard")
 	rig.queue_free()
 	await process_frame
+
+func _test_jump_alignment_for_roster() -> void:
+	var fighter_scene := preload("res://scenes/characters/FighterBase.tscn")
+	for id in ["varkai", "tazume", "nazuri", "odrak", "zairen", "treinador"]:
+		var data := load("res://data/characters/%s.tres" % id) as FighterCharacterData
+		for direction in [-1, 1]:
+			var fighter := fighter_scene.instantiate() as FighterBase
+			fighter.character_data = data
+			fighter.controller_scene = preload("res://scenes/controllers/PlayerController.tscn")
+			fighter.initial_facing = direction
+			fighter.position = Vector2(400.0, 565.0)
+			fighter.visual_scale = 1.55
+			root.add_child(fighter)
+			fighter.controller.queue_free()
+			var controls := ScriptedController.new()
+			fighter.controller = controls
+			fighter.controller_slot.add_child(controls)
+			var rig := fighter.presentation
+			var sprite := rig.get_node("Sprite") as Sprite2D
+			var skin := rig.get_node("WalkingBody") as Polygon2D
+			var guard_texture := sprite.texture
+			var guard_rect := sprite.region_rect
+			var waist_x: float = skin.guard_waist_x()
+			var world_waist_x := rig.to_global(Vector2(waist_x, 0.0)).x
+
+			controls.next_intent.jump_pressed = true
+			await physics_frame
+			await physics_frame
+			controls.next_intent.jump_pressed = false
+			var rose := false
+			var fell := false
+			var landed := false
+			var centered := true
+			for _tick in 120:
+				centered = centered and is_equal_approx(fighter.position.x, 400.0)
+				match fighter.fsm.current_state:
+					FighterFSM.State.AIRBORNE:
+						var rising_frame := fighter.velocity.y < 80.0
+						rose = rose or fighter.velocity.y < -100.0
+						fell = fell or fighter.velocity.y > 100.0
+						var waist: Vector2 = rig.posture_attacks.air_waists[0 if rising_frame else 1]
+						var rendered_x := sprite.to_global(sprite.offset + waist).x
+						centered = centered and sprite.visible and absf(rendered_x - world_waist_x) < 0.1
+					FighterFSM.State.LANDING:
+						landed = true
+					FighterFSM.State.NEUTRAL:
+						if landed:
+							break
+				await physics_frame
+			var label := "%s, lado %d" % [data.display_name, direction]
+			_check(rose and fell and landed and centered, "%s: salto vertical mantém corpo e sprite alinhados" % label)
+			_check(sprite.visible and sprite.texture == guard_texture and sprite.region_rect == guard_rect,
+				"%s: volta à guarda após aterrissar" % label)
+			fighter.queue_free()
+			await process_frame
 
 func _test_fighter_jump_crouch_combat_integration() -> void:
 	var fighter_scene := load("res://scenes/characters/FighterBase.tscn") as PackedScene

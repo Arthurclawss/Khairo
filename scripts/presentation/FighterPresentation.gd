@@ -160,6 +160,12 @@ func _foot_offset(swing: float, length: float) -> Vector2:
 func configure(data: FighterCharacterData) -> void:
 	character_data = data
 
+func guard_height() -> float:
+	return 0.0
+
+func strike_contact(move: FighterMoveData, _strike: int, progress: float) -> Vector2:
+	return posture_attacks.contact_point(move, guard_height(), progress) if posture_attacks != null else Vector2.INF
+
 func react_to_impact(
 	_result: StringName,
 	_kind: FighterMoveData.ImpactKind = FighterMoveData.ImpactKind.PUNCH

@@ -71,7 +71,7 @@ var _lean: float
 var _shift: Vector2
 var _ko_time: float = 0.0
 
-var _walk_skin := preload("res://scripts/presentation/FighterWalkSkin.gd").new()
+@onready var _walk_skin := preload("res://scripts/presentation/FighterWalkSkin.gd").new()
 
 func _ready() -> void:
 	_walk_skin.name = "WalkingBody"
@@ -80,6 +80,15 @@ func _ready() -> void:
 	_walk_skin.bind(READY_ATLAS, Rect2i(60, 3, 387, 596), Vector2(190, 592), 0.332, Vector4(0.35, 0.69, 0.09, 0.76))
 	_last_walk_x = global_position.x
 	_set_frame(READY, true)
+
+func guard_height() -> float:
+	return 194.0
+
+func strike_contact(move: FighterMoveData, strike: int, progress: float) -> Vector2:
+	var contact := super.strike_contact(move, strike, progress)
+	if contact.is_finite() or strikes == null or move.move_id in [&"treinador_jab", &"treinador_teep", &"jab_basico"]:
+		return contact
+	return strikes.contact_point(move, strike, guard_height(), progress)
 
 func react_to_impact(
 	result: StringName,
@@ -121,11 +130,15 @@ func present(
 		_walk_skin.visible = false
 		previous_sprite.hide()
 		_blend_remaining = 0.0
+		_frame = &""
 		return
-	if airborne and posture_attacks != null and posture_attacks.present_jump(sprite, velocity.y, 1.0, 1.0, 194.0):
+	if airborne and posture_attacks != null and posture_attacks.present_jump(
+		sprite, velocity.y, 1.0, 194.0, _walk_skin.guard_waist_x()
+	):
 		_walk_skin.visible = false
 		previous_sprite.hide()
 		_blend_remaining = 0.0
+		_frame = &""
 		return
 	_walk_skin.visible = walking or crouching or jump_prep or airborne
 	sprite.visible = not _walk_skin.visible
