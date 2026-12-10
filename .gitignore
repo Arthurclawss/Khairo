@@ -3,6 +3,7 @@ data/save_data.json
 *.log
 *.bak
 tmp/
+build/
 
 # Python
 __pycache__/
