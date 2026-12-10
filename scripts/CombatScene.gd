@@ -27,7 +27,9 @@ var player_rounds: int = 0
 var opponent_rounds: int = 0
 
 const CombatSFXScript := preload("res://scripts/audio/CombatSFX.gd")
+const PLAYER_CONTROLLER_SCENE := preload("res://scenes/controllers/PlayerController.tscn")
 var _fight_over: bool = false
+var _two_player_mode: bool = false
 var _round_break_remaining: float = 0.0
 var _round_intro_remaining: float = 0.0
 var _camera: Camera2D
@@ -80,10 +82,14 @@ func configure_match(
 	loadout: Array[FighterMoveData],
 	rival_scale: float = 1.55,
 	player_scale: float = 2.35,
-	rival_loadout: Array[FighterMoveData] = []
+	rival_loadout: Array[FighterMoveData] = [],
+	player_two: bool = false
 ) -> void:
+	_two_player_mode = player_two
 	var player := $Fighter as FighterBase
 	var rival := $Opponent as FighterBase
+	if player_two:
+		rival.controller_scene = PLAYER_CONTROLLER_SCENE
 	player.character_data = player_data
 	player.technique_loadout.clear()
 	if not loadout.is_empty():
@@ -131,6 +137,10 @@ func _ready() -> void:
 	hud.setup(fighter.resources, opponent.resources)
 	hud.set_fighters(fighter.character_data.display_name, opponent.character_data.display_name)
 	hud.set_clinch_fighter(fighter)
+	if _two_player_mode:
+		if opponent.controller is PlayerFighterController:
+			(opponent.controller as PlayerFighterController).configure_player_two()
+		hud.set_two_player_mode(true)
 	if best_of_three:
 		hud.set_round_score(round_number, player_rounds, opponent_rounds)
 

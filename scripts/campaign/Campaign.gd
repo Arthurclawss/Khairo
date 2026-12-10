@@ -32,6 +32,8 @@ extends Node
 @onready var _player_info: Label = %PlayerInfo
 @onready var _opponent_info: Label = %OpponentInfo
 @onready var _stage_picker: OptionButton = %StagePicker
+@onready var _free_mode_picker: OptionButton = %FreeModePicker
+@onready var _free_mode_hint: Label = %FreeModeHint
 
 const ROSTER_PATHS := [
 	"res://data/characters/khairo.tres",
@@ -97,6 +99,7 @@ func _ready() -> void:
 	_player_picker.item_selected.connect(func(_idx: int) -> void: _refresh_free_match_cards())
 	_opponent_picker.item_selected.connect(func(_idx: int) -> void: _refresh_free_match_cards())
 	_stage_picker.item_selected.connect(func(_idx: int) -> void: _refresh_free_match_backdrop())
+	_free_mode_picker.item_selected.connect(func(_idx: int) -> void: _refresh_free_match_mode())
 	%Practice.pressed.connect(_visit_academy)
 	%StartLesson.pressed.connect(_start_lesson)
 	%Sparring.pressed.connect(_start_training.bind(false, null))
@@ -574,10 +577,31 @@ func _show_free_match() -> void:
 			free_music.add_item(_audio.track_label(i))
 			free_music.set_item_metadata(free_music.item_count - 1, i)
 		free_music.select(0)
+	if _free_mode_picker.item_count == 0:
+		_free_mode_picker.add_item("1 Jogador (vs IA)")
+		_free_mode_picker.set_item_metadata(0, false)
+		_free_mode_picker.add_item("2 Jogadores (Player 2)")
+		_free_mode_picker.set_item_metadata(1, true)
+		_free_mode_picker.select(0)
+	_refresh_free_match_mode()
 	_refresh_free_match_cards()
 	_refresh_free_match_backdrop()
 	_free_match_panel.show()
 	%StartFreeMatch.grab_focus()
+
+func _is_free_match_player_two() -> bool:
+	return _free_mode_picker != null and _free_mode_picker.selected >= 0 and bool(_free_mode_picker.get_selected_metadata())
+
+func _refresh_free_match_mode() -> void:
+	var is_p2 := _is_free_match_player_two()
+	if _free_mode_hint != null:
+		_free_mode_hint.visible = is_p2
+	var p_label := _free_match_panel.get_node_or_null("Center/Panel/Content/Fighters/PlayerSide/PlayerLabel") as Label
+	var o_label := _free_match_panel.get_node_or_null("Center/Panel/Content/Fighters/OpponentSide/OpponentLabel") as Label
+	if p_label != null:
+		p_label.text = "Player 1" if is_p2 else "Seu lutador"
+	if o_label != null:
+		o_label.text = "Player 2" if is_p2 else "Adversário"
 
 func _swap_free_match() -> void:
 	var p_idx := _player_picker.selected
@@ -687,28 +711,31 @@ func _start_free_match() -> void:
 		for character in [p_data, r_data]:
 			if character.character_id == &"khairo":
 				character.light_attack = data.basic_jab
-	if r_data.ai_profile == null:
-		var ai := RivalAIProfile.new()
-		ai.style_name = "Muay Thai"
-		ai.preferred_distance = Vector2(65, 94)
-		ai.reaction_delay = 0.18
-		ai.decision_interval = 0.14
-		ai.heavy_preference = 0.45
-		ai.sequence_limit = 3
-		ai.dodge_chance = 0.35
-		ai.difficulty_tier = 4
-		r_data.ai_profile = ai
-	else:
-		var balanced_ai := r_data.ai_profile.duplicate() as RivalAIProfile
-		balanced_ai.difficulty_tier = 4
-		balanced_ai.reaction_delay = clampf(balanced_ai.reaction_delay * 0.80, 0.14, 0.24)
-		balanced_ai.decision_interval = clampf(balanced_ai.decision_interval * 0.82, 0.12, 0.20)
-		balanced_ai.dodge_chance = clampf(maxf(balanced_ai.dodge_chance, 0.28), 0.28, 0.45)
-		balanced_ai.sequence_limit = maxi(balanced_ai.sequence_limit, 2)
-		r_data.ai_profile = balanced_ai
+	var is_p2 := _is_free_match_player_two()
+	if not is_p2:
+		if r_data.ai_profile == null:
+			var ai := RivalAIProfile.new()
+			ai.style_name = "Muay Thai"
+			ai.preferred_distance = Vector2(65, 94)
+			ai.reaction_delay = 0.18
+			ai.decision_interval = 0.14
+			ai.heavy_preference = 0.45
+			ai.sequence_limit = 3
+			ai.dodge_chance = 0.35
+			ai.difficulty_tier = 4
+			r_data.ai_profile = ai
+		else:
+			var balanced_ai := r_data.ai_profile.duplicate() as RivalAIProfile
+			balanced_ai.difficulty_tier = 4
+			balanced_ai.reaction_delay = clampf(balanced_ai.reaction_delay * 0.80, 0.14, 0.24)
+			balanced_ai.decision_interval = clampf(balanced_ai.decision_interval * 0.82, 0.12, 0.20)
+			balanced_ai.dodge_chance = clampf(maxf(balanced_ai.dodge_chance, 0.28), 0.28, 0.45)
+			balanced_ai.sequence_limit = maxi(balanced_ai.sequence_limit, 2)
+			r_data.ai_profile = balanced_ai
 	arena.configure_match(
 		p_data, r_data, _free_match_loadout(p_data),
-		_scale_for_character(r_data), _scale_for_character(p_data), _free_match_loadout(r_data)
+		_scale_for_character(r_data), _scale_for_character(p_data), _free_match_loadout(r_data),
+		is_p2
 	)
 	if _audio != null:
 		var free_music := %FreeMusicPicker as OptionButton
@@ -717,7 +744,8 @@ func _start_free_match() -> void:
 			_audio.play_free_match_track(music_idx)
 		else:
 			_audio.play_stage_ambience_by_index(_stage_picker.selected)
-	_enter_arena("Luta livre · %s vs %s" % [p_data.display_name, r_data.display_name])
+	var title := "Luta livre · %s vs %s (P2)" % [p_data.display_name, r_data.display_name] if is_p2 else "Luta livre · %s vs %s" % [p_data.display_name, r_data.display_name]
+	_enter_arena(title)
 
 func _on_lesson_completed(technique: FighterMoveData) -> void:
 	_winner_label.text = "AULA CONCLUÍDA"
@@ -821,6 +849,9 @@ func _reset_engine_state() -> void:
 		&"move_left", &"move_right", &"jump", &"crouch", &"block",
 		&"attack", &"straight", &"hook", &"kick", &"clinch",
 		&"technique_1", &"technique_2", &"technique_3", &"technique_next",
+		&"p2_move_left", &"p2_move_right", &"p2_jump", &"p2_crouch", &"p2_block",
+		&"p2_attack", &"p2_straight", &"p2_hook", &"p2_kick", &"p2_clinch",
+		&"p2_technique_1", &"p2_technique_2", &"p2_technique_3",
 	]:
 		if InputMap.has_action(action):
 			Input.action_release(action)

@@ -29,11 +29,15 @@ var _fighter_resources: FighterResources
 var _opponent_resources: FighterResources
 var _clinch_fighter: FighterBase
 var _commands_open: bool = false
+var _two_player_mode: bool = false
 
 const _COMBAT_ACTIONS := [
 	&"move_left", &"move_right", &"jump", &"crouch", &"block",
 	&"attack", &"straight", &"hook", &"kick", &"clinch",
 	&"technique_1", &"technique_2", &"technique_3",
+	&"p2_move_left", &"p2_move_right", &"p2_jump", &"p2_crouch", &"p2_block",
+	&"p2_attack", &"p2_straight", &"p2_hook", &"p2_kick", &"p2_clinch",
+	&"p2_technique_1", &"p2_technique_2", &"p2_technique_3",
 ]
 
 func _ready() -> void:
@@ -148,6 +152,17 @@ func set_clinch_fighter(fighter: FighterBase) -> void:
 	if fighter.character_data.full_muay_thai:
 		kick_button.text = "Chute Aéreo [C]"
 
+func set_two_player_mode(enabled: bool) -> void:
+	_two_player_mode = enabled
+	var body := get_node_or_null("CommandsPanel/Margin/Layout/Body") as Label
+	if body != null and enabled:
+		body.text = (
+			"Player 1:  A / D (andar)  ·  W (pular)  ·  S (agachar)  ·  O (defesa)  ·  I (clinch)\n"
+			+ "  Golpes P1: J (Jab) · K (Direto) · L (Cruzado) · U (Chute) · 7/8/9 (Técnicas)\n\n"
+			+ "Player 2:  ← / → (andar)  ·  ↑ (pular)  ·  ↓ (agachar)  ·  Espaço/Num 6 (defesa)  ·  P/Num 5 (clinch)\n"
+			+ "  Golpes P2: N/Num 1 (Jab) · M/Num 2 (Direto) · ,/Num 3 (Cruzado) · ./Num 4 (Chute) · C/V/B ou Num 7-9 (Técnicas)"
+		)
+
 func show_encounter(title: String, fighter: FighterBase) -> void:
 	_clinch_fighter = fighter
 	$ObjectiveLabel.text = title
@@ -173,10 +188,13 @@ func _update_clinch(fighter: FighterBase) -> void:
 	_clinch_rival_bar.max_value = maximum
 	_clinch_player_bar.value = player_presses
 	_clinch_rival_bar.value = rival_presses
-	_clinch_player_score.text = "Você · %s · %d" % [fighter.character_data.display_name, player_presses]
-	_clinch_rival_score.text = "IA · %s · %d" % [fighter.opponent.character_data.display_name, rival_presses]
+	_clinch_player_score.text = ("%s · %s · %d" % ["J1" if _two_player_mode else "Você", fighter.character_data.display_name, player_presses])
+	_clinch_rival_score.text = ("%s · %s · %d" % ["J2" if _two_player_mode else "IA", fighter.opponent.character_data.display_name, rival_presses])
 	if pair.knee_attacker == null:
-		_clinch_prompt.text = "CLINCH · Aperte H repetidamente · %.1f s" % pair.time_remaining()
+		if _two_player_mode:
+			_clinch_prompt.text = "CLINCH · J1: I  |  J2: P / Num 5 · %.1f s" % pair.time_remaining()
+		else:
+			_clinch_prompt.text = "CLINCH · Aperte I repetidamente · %.1f s" % pair.time_remaining()
 	else:
 		_clinch_prompt.text = "CLINCH · %s venceu a disputa!" % pair.knee_attacker.character_data.display_name
 	clinch_panel.show()

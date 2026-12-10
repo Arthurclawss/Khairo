@@ -590,6 +590,29 @@ text = "Luta livre"
 layout_mode = 2
 text = "Escolha seu lutador, o adversário e a arena."
 
+[node name="ModeRow" type="HBoxContainer" parent="Interface/FreeMatchPanel/Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="FreeModeLabel" type="Label" parent="Interface/FreeMatchPanel/Center/Panel/Content/ModeRow"]
+layout_mode = 2
+text = "Modo"
+
+[node name="FreeModePicker" type="OptionButton" parent="Interface/FreeMatchPanel/Center/Panel/Content/ModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(230, 34)
+layout_mode = 2
+
+[node name="FreeModeHint" type="Label" parent="Interface/FreeMatchPanel/Center/Panel/Content/ModeRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.84, 0.88, 0.94, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "P2: Setas (mover/pular/agachar) · N/M/,/. ou Num 1-4 (golpes) · P/Num 5 (clinch) · Espaço/Num 6 (defesa) · C/V/B ou Num 7-9 (técnicas)"
+autowrap_mode = 2
+
 [node name="Fighters" type="HBoxContainer" parent="Interface/FreeMatchPanel/Center/Panel/Content"]
 layout_mode = 2
 theme_override_constants/separation = 20
